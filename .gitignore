@@ -63,6 +63,8 @@ outbox/
 screenshots/
 data/verify-run/
 data/*.err
+# Runtime tokens (e.g. data/.verify_token) are machine-local secrets
+data/*token*
 
 # Local-only runtime output and cloud attachments
 .logs/
