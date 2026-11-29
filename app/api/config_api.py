@@ -140,6 +140,16 @@ def get_custom_platform_subtitle(db: Session) -> str:
     return (row.value or "").strip() if row is not None else ""
 
 
+def effective_platform_name(db: Session) -> str:
+    """The name to PRINT (reports, exports): the operator's, else the default."""
+    return get_custom_platform_name(db) or DEFAULT_PLATFORM_NAME
+
+
+def effective_platform_subtitle(db: Session) -> str:
+    """The subtitle to PRINT (reports, exports): the operator's, else default."""
+    return get_custom_platform_subtitle(db) or DEFAULT_PLATFORM_SUBTITLE
+
+
 def reconcile_legacy_settings(db: Session) -> list:
     """Remove the deprecated duplicate Z-score SystemSetting.
 
