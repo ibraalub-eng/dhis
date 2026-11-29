@@ -51,6 +51,12 @@ class RuleResult:
     severity: Severity
     rule_type: RuleType
     details: str = ""
+    #: Whether readers may prettify ``details`` by replacing bare indicator
+    #: codes with their names. Compare details (`Left=17 >= Right=17`) hold
+    #: VALUES only — a value that coincides with a code (17, 5, 2 …) would be
+    #: rewritten into an indicator name and the compared numbers would vanish,
+    #: so those results opt out.
+    resolve_codes: bool = True
 
 
 @dataclass
@@ -824,16 +830,20 @@ def _compare(normalized: dict, code: str, desc: str, sev: Severity, rtype: RuleT
     out = _run_comparison(normalized["left"], normalized["right"], op, ctx, factor)
     if out.state == "skipped":
         return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
-                          "Comparison could not be evaluated (missing data)")
+                          "Comparison could not be evaluated (missing data)",
+                          resolve_codes=False)
     if out.state == "zero":
         return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
-                          "Both sides are zero (no activity)")
+                          "Both sides are zero (no activity)",
+                          resolve_codes=False)
     shown_left = _fmt_num(out.left) + (f"x{_fmt_num(factor)}" if factor != 1.0 else "")
     if out.state == "pass":
         return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
-                          f"Left={shown_left} {op} Right={_fmt_num(out.right)}")
+                          f"Left={shown_left} {op} Right={_fmt_num(out.right)}",
+                          resolve_codes=False)
     return RuleResult(code, desc, RuleStatus.FAIL, sev, rtype,
-                      f"Left={shown_left} {op} Right={_fmt_num(out.right)} does not hold")
+                      f"Left={shown_left} {op} Right={_fmt_num(out.right)} does not hold",
+                      resolve_codes=False)
 
 
 ALL_ZERO_DEFAULT_CODES = ["2", "3", "4", "5", "6", "7", "8", "10", "11", "16", "17"]

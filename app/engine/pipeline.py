@@ -778,7 +778,9 @@ def _compute_full_analysis(session: Session, hospital_id: int, month: str,
     _resolve_codes = _build_code_resolver(code_to_name)
     if _resolve_codes:
         for r in rule_results:
-            if r.details:
+            # Compare details carry values only; resolving them rewrote numbers
+            # that happen to equal a code (17 -> "Neonatal deaths").
+            if r.details and getattr(r, "resolve_codes", True):
                 r.details = _resolve_codes(r.details)
 
     from app.engine import indicator_service
@@ -1377,7 +1379,8 @@ def revalidate_hospital_months(session: Session, hospital_id: int, months=None,
             rule_results = run_all_rules(ctx)
         if _resolve_codes:
             for r in rule_results:
-                if r.details:
+                # Compare details carry values only (see _build_code_resolver).
+                if r.details and getattr(r, "resolve_codes", True):
                     r.details = _resolve_codes(r.details)
 
         try:
