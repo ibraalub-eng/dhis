@@ -397,6 +397,44 @@ function _bindAll(mod, label) {
 }
 
 // Start loading modules immediately (non-blocking)
+// ── Platform name: editable from System Control ──
+// /dashboard already renders the saved name and subtitle into the HTML (see
+// _bake_platform_text in app/main.py), so no fetch is needed on load. This
+// function is only the "apply without reload" path used right after Save in
+// System Control → Analysis Control, and it never touches data-i18n keys: a
+// custom name is not a translation key, so the attribute is removed when one
+// is shown and restored when the field is cleared back to the default.
+function applyPlatformName(name, subtitle) {
+  const clean = (name || '').trim();
+  const sub = (subtitle || '').trim();
+  const span = document.getElementById('headerTitle');
+  const subEl = document.getElementById('headerSubtitle');
+  if (!clean) {
+    // Empty = System Control cleared the field: restore the bilingual title.
+    document.title = __('Maternal & Neonatal Data Quality System');
+    if (span) {
+      span.setAttribute('data-i18n', 'Maternal & Neonatal Data Quality System');
+      span.textContent = __('Maternal & Neonatal Data Quality System');
+    }
+  } else {
+    if (span) {
+      span.removeAttribute('data-i18n');  // a custom name is not a translation key
+      span.textContent = clean;
+    }
+    document.title = clean;
+  }
+  if (subEl) {
+    if (!sub) {
+      subEl.setAttribute('data-i18n', 'Maternal & Neonatal Health Indicators Analysis');
+      subEl.textContent = __('Maternal & Neonatal Health Indicators Analysis');
+    } else {
+      subEl.removeAttribute('data-i18n');
+      subEl.textContent = sub;
+    }
+  }
+}
+window.applyPlatformName = applyPlatformName;
+
 _loadModules();
 
 // ── Version badge: show which build/commit this deploy is running ──

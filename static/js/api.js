@@ -6,7 +6,10 @@
         export async function apiGet(path, opts) {
             const noCache = opts?.noCache || !_cacheableEndpoints.includes(path);
             if (!noCache && _apiCache.has(path)) return _apiCache.get(path);
-            const promise = authFetch(API() + path).then(async res => {
+            // noCache must also bypass the BROWSER http cache: a plain
+            // fetch() may reuse a still-valid cached response, which made the
+            // platform name revert to its previous value on refresh.
+            const promise = authFetch(API() + path, noCache ? { cache: 'no-store' } : undefined).then(async res => {
                 if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
                 return res.json();
             });

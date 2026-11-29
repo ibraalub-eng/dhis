@@ -850,7 +850,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Health AI - SRMNH Data Quality System",
+    title="Maternal & Neonatal Data Quality System",
     description="MVP for maternal and neonatal health indicator data quality analysis",
     version="0.1.0",
     lifespan=lifespan,
@@ -1043,7 +1043,7 @@ _SETUP_STYLES = """
 _SETUP_HTML_AR = """
     <!DOCTYPE html>
     <html dir="rtl"><head><meta charset="utf-8">
-    <title>Health AI — إعداد قاعدة البيانات</title>
+    <title>Maternal &amp; Neonatal Data Quality System — إعداد قاعدة البيانات</title>
     {STYLE}  </head><body>
     <h1>🗄️ إعداد قاعدة البيانات</h1>
     <p>يجب تعيين <code>DATABASE_URL</code> للاتصال بقاعدة بيانات PostgreSQL.</p>
@@ -1060,7 +1060,7 @@ _SETUP_HTML_AR = """
 _SETUP_HTML_EN = """
     <!DOCTYPE html>
     <html dir="ltr"><head><meta charset="utf-8">
-    <title>Health AI — Database Setup</title>
+    <title>Maternal &amp; Neonatal Data Quality System — Database Setup</title>
     {STYLE}  </head><body>
     <h1>🗄️ Database Setup</h1>
     <p><code>DATABASE_URL</code> must be set to connect to a PostgreSQL database.</p>
@@ -1183,6 +1183,53 @@ def _per_file_asset_versions() -> dict:
     return _ASSET_VERSIONS
 
 
+#: The two header elements that can carry a saved name, matched with their tag
+#: so the opening tag can be rewritten (data-i18n dropped) in one pass.
+_BRANDING_RE = re.compile(
+    r"<(?P<tag>[a-z0-9]+)(?P<attrs>[^>]*\bid=\"(?P<id>headerTitle|headerSubtitle)\"[^>]*)>"
+    r".*?</(?P=tag)>",
+    re.S,
+)
+
+
+def _bake_platform_text(html: str) -> str:
+    """Render the saved platform name/subtitle into the dashboard HTML.
+
+    /dashboard must show the saved values on the very first reload, without a
+    client-side fetch. Empty settings leave the built-in bilingual markup
+    untouched.
+    """
+    from html import escape
+
+    try:
+        from app.api.config_api import (get_custom_platform_name,
+                                        get_custom_platform_subtitle)
+        from app.database import SessionLocal
+        with SessionLocal() as db:
+            saved = {
+                "headerTitle": get_custom_platform_name(db),
+                "headerSubtitle": get_custom_platform_subtitle(db),
+            }
+    except Exception:  # branding must never break the dashboard
+        return html
+
+    def _replace(match):
+        value = saved.get(match.group("id"))
+        if not value:
+            return match.group(0)
+        # A saved name is not a translation key: drop data-i18n, or the next
+        # language toggle would translate the built-in text back over it.
+        attrs = re.sub(r'\sdata-i18n="[^"]*"', "", match.group("attrs"))
+        tag = match.group("tag")
+        return "<" + tag + attrs + ">" + escape(value) + "</" + tag + ">"
+
+    html = _BRANDING_RE.sub(_replace, html)
+    if saved.get("headerTitle"):
+        title = "<title>" + escape(saved["headerTitle"]) + "</title>"
+        html = re.sub(r"<title>.*?</title>", lambda _m: title, html, count=1, flags=re.S)
+    return html
+
+
 @app.get("/dashboard")
 def dashboard():
     index_path = os.path.join(static_dir, "index.html")
@@ -1200,6 +1247,7 @@ def dashboard():
         return url + "?v=" + stamp
 
     html = _STATIC_ASSET_RE.sub(_bust, html)
+    html = _bake_platform_text(html)
     return HTMLResponse(
         content=html,
         media_type="text/html",

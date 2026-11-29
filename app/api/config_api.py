@@ -2,7 +2,7 @@ import logging
 import re
 from collections import Counter
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, Body
+from fastapi import APIRouter, Depends, HTTPException, Query, Body, Response
 from sqlalchemy.orm import Session
 from app.database import get_db
 
@@ -67,6 +67,15 @@ LOGGING_KEY = "structured_logging_enabled"
 SLOW_QUERY_KEY = "slow_query_logging_enabled"
 HIDE_EXPLANATIONS_KEY = "hide_explanatory_text"
 INCREMENTAL_UPLOAD_KEY = "upload_incremental_months"
+#: Display name shown in the header and the browser tab. Stored as text in
+#: SystemSetting and edited from System Control; empty means "use the default".
+PLATFORM_NAME_KEY = "platform_name"
+DEFAULT_PLATFORM_NAME = "Maternal & Neonatal Data Quality System"
+PLATFORM_NAME_MAX = 80
+#: The header subtitle under the platform name; editable the same way.
+PLATFORM_SUBTITLE_KEY = "platform_subtitle"
+DEFAULT_PLATFORM_SUBTITLE = "Maternal & Neonatal Health Indicators Analysis"
+PLATFORM_SUBTITLE_MAX = 160
 MONTH_SETTINGS_PREFIX = "month_enabled_"
 # A month setting is only ever written for a real reporting month. Junk keys
 # (e.g. "all") cannot be read back by app/eligibility.py and would otherwise
@@ -116,6 +125,19 @@ def _set_system_setting(db: Session, key: str, value) -> None:
         db.add(SystemSetting(key=key, value=text))
         return
     row.value = text
+
+
+def get_custom_platform_name(db: Session) -> str:
+    """The operator-set platform name, or "" when the built-in bilingual
+    title is in use."""
+    row = db.query(SystemSetting).filter(SystemSetting.key == PLATFORM_NAME_KEY).first()
+    return (row.value or "").strip() if row is not None else ""
+
+
+def get_custom_platform_subtitle(db: Session) -> str:
+    """The operator-set header subtitle, or "" for the built-in bilingual one."""
+    row = db.query(SystemSetting).filter(SystemSetting.key == PLATFORM_SUBTITLE_KEY).first()
+    return (row.value or "").strip() if row is not None else ""
 
 
 def reconcile_legacy_settings(db: Session) -> list:
@@ -234,7 +256,8 @@ def get_database_status(db: Session = Depends(get_db)):
 
 
 @router.get("/control/settings")
-def get_control_settings(db: Session = Depends(get_db)):
+def get_control_settings(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, max-age=0"
     row = db.query(SystemSetting).filter(SystemSetting.key == CONTROL_KEY).first()
     log_row = db.query(SystemSetting).filter(SystemSetting.key == LOGGING_KEY).first()
     slow_row = db.query(SystemSetting).filter(SystemSetting.key == SLOW_QUERY_KEY).first()
@@ -246,6 +269,10 @@ def get_control_settings(db: Session = Depends(get_db)):
         "slow_query_logging_enabled": (slow_row.value == "true") if slow_row else True,
         "hide_explanatory_text": (hide_row.value == "true") if hide_row else False,
         "upload_incremental_months": (incremental_row.value == "true") if incremental_row else False,
+        "platform_name": get_custom_platform_name(db),
+        "platform_name_default": DEFAULT_PLATFORM_NAME,
+        "platform_subtitle": get_custom_platform_subtitle(db),
+        "platform_subtitle_default": DEFAULT_PLATFORM_SUBTITLE,
     }
     # Effective saved configuration + explicit errors. A configuration read
     # failure is reported here (null + error text), never replaced by hidden
@@ -307,7 +334,37 @@ def update_control_settings(updates: dict = Body(...), db: Session = Depends(get
     if errors:
         raise HTTPException(status_code=422, detail={"errors": errors})
 
+    platform_name = None
+    if "platform_name" in updates:
+        platform_name = str(updates.get("platform_name") or "").strip()
+        if len(platform_name) > PLATFORM_NAME_MAX:
+            errors.append(f"platform_name: at most {PLATFORM_NAME_MAX} characters")
+    platform_subtitle = None
+    if "platform_subtitle" in updates:
+        platform_subtitle = str(updates.get("platform_subtitle") or "").strip()
+        if len(platform_subtitle) > PLATFORM_SUBTITLE_MAX:
+            errors.append(f"platform_subtitle: at most {PLATFORM_SUBTITLE_MAX} characters")
+    if errors:
+        raise HTTPException(status_code=422, detail={"errors": errors})
+
+    def _save_text_setting(key, value):
+        row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+        if value:
+            if row is not None:
+                row.value = value
+            else:
+                db.add(SystemSetting(key=key, value=value))
+        elif row is not None:
+            # Empty input restores the built-in text.
+            db.delete(row)
+
     updated = {}
+    if platform_name is not None:
+        _save_text_setting(PLATFORM_NAME_KEY, platform_name)
+        updated["platform_name"] = platform_name
+    if platform_subtitle is not None:
+        _save_text_setting(PLATFORM_SUBTITLE_KEY, platform_subtitle)
+        updated["platform_subtitle"] = platform_subtitle
     for key in (CONTROL_KEY, LOGGING_KEY, SLOW_QUERY_KEY, HIDE_EXPLANATIONS_KEY, INCREMENTAL_UPLOAD_KEY):
         if key in updates:
             val = str(updates[key]).lower()

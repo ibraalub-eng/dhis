@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Health AI - SRMNH Data Quality Dashboard</title>
+    <title>Maternal &amp; Neonatal Data Quality System</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
@@ -118,7 +118,7 @@
 <body>
     <div class="header">
         <div>
-            <h1>Health AI - SRMNH Data Quality System</h1>
+            <h1>Maternal &amp; Neonatal Data Quality System</h1>
             <div class="subtitle">Maternal & Neonatal Health Indicator Analysis</div>
         </div>
         <div>

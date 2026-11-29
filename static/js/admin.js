@@ -105,6 +105,9 @@ function _toastShow(type, msg) {
     opts.headers = opts.headers || {};
     opts.headers['Authorization'] = 'Bearer ' + token;
     opts.headers['Content-Type'] = 'application/json';
+    // GETs must not be answered from the browser cache: a saved setting has
+    // to be visible immediately after a refresh.
+    if (!opts.method || opts.method === 'GET') opts.cache = 'no-store';
     try {
       var resp = await fetch(API_BASE + path, opts);
       if (resp.status === 401) { showLoginPage(); return null; }
@@ -543,7 +546,21 @@ window._adminAssignHospitals = function(id, btn) {
         <!-- Control Panel -->
         <div id="adminControlPanel" style="display:none;">
             <h2 style="color:var(--accent-purple);margin-bottom:0.5rem;">Analysis Control</h2>
-            <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">Configure analysis behavior, logging, and month toggles.</p>
+            <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">Configure the platform name, analysis behavior, logging, and month toggles.</p>
+            <div style="background:var(--bg-surface-hover);padding:0.8rem;border-radius:6px;max-width:700px;margin-bottom:0.8rem;">
+                <strong style="display:block;margin-bottom:0.3rem;">🏷️ ${__('Platform name')}</strong>
+                <input type="text" id="cfg_platform_name" maxlength="80" oninput="adminMarkControlDirty()"
+                       placeholder="Maternal &amp; Neonatal Data Quality System"
+                       style="width:100%;max-width:420px;padding:0.35rem 0.5rem;border:1px solid var(--border-default);border-radius:5px;background:var(--bg-elevated);color:var(--text-primary);">
+                <span style="display:block;font-size:0.75rem;color:var(--text-secondary);margin-top:0.3rem;max-width:520px;">
+                    ${__('Shown in the header and the browser tab. Leave empty to restore the default name.')}</span>
+                <strong style="display:block;margin:0.7rem 0 0.3rem;">${__('Header subtitle')}</strong>
+                <input type="text" id="cfg_platform_subtitle" maxlength="160" oninput="adminMarkControlDirty()"
+                       placeholder="Maternal &amp; Neonatal Health Indicators Analysis"
+                       style="width:100%;max-width:420px;padding:0.35rem 0.5rem;border:1px solid var(--border-default);border-radius:5px;background:var(--bg-elevated);color:var(--text-primary);">
+                <span style="display:block;font-size:0.75rem;color:var(--text-secondary);margin-top:0.3rem;max-width:520px;">
+                    ${__('The line under the platform name. Leave empty to restore the default subtitle.')}</span>
+            </div>
             <div style="background:var(--bg-elevated);padding:1rem;border-radius:10px;max-width:700px;border:1px solid var(--border-default);">
               <div style="background:var(--bg-surface-hover);padding:0.8rem;border-radius:6px;margin-bottom:1rem;font-size:0.8rem;color:var(--text-primary);line-height:1.6;">
                   Controls how null/missing indicator values are handled during analysis and in the indicator tree.
@@ -1920,6 +1937,16 @@ window._adminAssignHospitals = function(id, btn) {
         if (hideCb) hideCb.checked = !!data.hide_explanatory_text;
         var incCb = document.getElementById("cfg_incremental_months");
         if (incCb) incCb.checked = !!data.upload_incremental_months;
+        var nameIn = document.getElementById("cfg_platform_name");
+        if (nameIn) {
+          nameIn.value = data.platform_name || "";
+          if (data.platform_name_default) nameIn.placeholder = data.platform_name_default;
+        }
+        var subIn = document.getElementById("cfg_platform_subtitle");
+        if (subIn) {
+          subIn.value = data.platform_subtitle || "";
+          if (data.platform_subtitle_default) subIn.placeholder = data.platform_subtitle_default;
+        }
         // Server-owned Z-score range: the same limits the Settings tab slider
         // applies, so the two editors cannot drift apart again.
         var sevBlock = data.severity_trend || null;
@@ -1980,7 +2007,9 @@ window._adminAssignHospitals = function(id, btn) {
           structured_logging_enabled: logVal ? "true" : "false",
           slow_query_logging_enabled: sqVal ? "true" : "false",
           hide_explanatory_text: hideVal ? "true" : "false",
-          upload_incremental_months: incVal ? "true" : "false"
+          upload_incremental_months: incVal ? "true" : "false",
+          platform_name: (document.getElementById("cfg_platform_name") || {}).value || "",
+          platform_subtitle: (document.getElementById("cfg_platform_subtitle") || {}).value || ""
         };
         if (zVal != null) payload.anomaly_zscore_threshold = zVal;
         if (dVal != null) payload.anomaly_drift_months = dVal;
@@ -2005,6 +2034,10 @@ window._adminAssignHospitals = function(id, btn) {
         try { var refreshed = await api("/config/control/settings"); if (refreshed && !refreshed._error) adminFillSeverityTrend(refreshed.severity_trend); } catch(e2) {}
         _controlDirty = false;
         _updateControlSaveButton();
+        if (typeof window.applyPlatformName === 'function') {
+          // An empty value means "back to the built-in bilingual title".
+          window.applyPlatformName(result.platform_name || '', result.platform_subtitle || '');
+        }
         setStatus("✓ Saved", "var(--accent-green)");
         toastSuccess("Analysis Control saved");
         try {
