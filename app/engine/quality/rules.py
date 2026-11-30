@@ -83,8 +83,6 @@ def _vs(ctx: ValidationContext, codes: List[str]) -> float:
     return total
 
 
-def _has_any(ctx: ValidationContext, codes: List[str]) -> bool:
-    return any(ctx.values.get(c) is not None for c in codes)
 
 
 # ── one comparison policy for every comparison type ─────────────────
@@ -97,11 +95,12 @@ def _has_any(ctx: ValidationContext, codes: List[str]) -> bool:
 #   ``>``, ``>=``, ``<``, ``<=`` it is the slack that separates "equal" from
 #   "ordered", so ``>`` means "greater by more than epsilon". Nothing is
 #   compared bit-exactly: computed sums are rarely bit-exact.
-# * **Missing data.** A side that carries no value makes the comparison
-#   *not evaluable*, and it PASSes. An unreported total is never silently read
-#   as zero, and no data never produces a FAIL.
-# * **Zero/zero.** Both sides zero means "no activity" and PASSes for every
-#   type.
+# * **Missing data.** An unreported indicator counts as ZERO, so a comparison
+#   against a reported side is always evaluable: a total left blank while its
+#   breakdown is reported (or the reverse) FAILs instead of passing silently.
+#   Only a rule that names no indicator on a side stays "not evaluable".
+# * **Zero/zero.** Both sides zero (reported or blank) means "no activity" and
+#   PASSes for every type, so a month with no data at all is not a failure.
 #
 # The retired helpers used to disagree on all three (ge/le/lt compared
 # bit-exactly, only some types required data on both sides, and parent_lt
@@ -117,15 +116,22 @@ def _sum(codes: List[str]) -> dict:
 
 
 def _operand_value(spec: dict, ctx: ValidationContext):
-    """Return (value, has_data) for one comparison side."""
+    """Return (value, has_data) for one comparison side.
+
+    An unreported indicator is read as zero (``has_data`` is False so callers
+    can still tell it was blank), which is what makes a reported total and a
+    blank breakdown fail against each other instead of both passing. ``None``
+    is returned only when the side names no indicator at all — a malformed
+    rule, not missing data.
+    """
     codes = [c for c in (spec.get("codes") or []) if c]
     if not codes:
         return None, False
     agg = str(spec.get("agg") or ("single" if len(codes) == 1 else "sum")).lower()
-    if agg == "single":
-        value = _v(ctx, codes[0])
-        return value, value is not None
-    return _vs(ctx, codes), _has_any(ctx, codes)
+    value = _v(ctx, codes[0]) if agg == "single" else _vs(ctx, codes)
+    if value is None:
+        return 0, False
+    return value, True
 
 
 def _comparison_holds(left: float, right: float, op: str, epsilon: float) -> bool:
@@ -160,9 +166,9 @@ class _Comparison:
 def _run_comparison(left: dict, right: dict, op: str, ctx: ValidationContext,
                     factor: float = 1.0) -> _Comparison:
     """Apply the shared comparison policy to two operands."""
-    left_value, left_has = _operand_value(left, ctx)
-    right_value, right_has = _operand_value(right, ctx)
-    if not left_has or not right_has:
+    left_value, _left_has = _operand_value(left, ctx)
+    right_value, _right_has = _operand_value(right, ctx)
+    if left_value is None or right_value is None:
         return _Comparison("skipped", left_value, right_value)
     if left_value == 0 and right_value == 0:
         return _Comparison("zero", left_value, right_value)
@@ -592,10 +598,12 @@ def formula_referenced_codes(expr: str) -> list:
 
 
 def _eval_formula(expr_str: str, values: Dict[str, float]) -> Optional[float]:
-    """Evaluate a math expression with {indicator} codes, constants, and operators +,-,*,/,().
+    """Evaluate a math expression with {indicator} codes, constants, and operators +,-,*,/().
 
-    Codes referenced as {code} resolve from the values dict; a missing code yields None.
-    Returns None if any referenced indicator is missing or on error.
+    Codes referenced as {code} resolve from the values dict; an unreported
+    indicator counts as zero, so a blank cell never hides a formula violation.
+    Returns None only when the expression cannot be evaluated at all (parse
+    error, unbalanced parentheses, division by zero).
     """
     try:
         tokens = _parse_formula_tokens(expr_str)
@@ -642,7 +650,8 @@ def _eval_formula(expr_str: str, values: Dict[str, float]) -> Optional[float]:
             return tok[1]
         if tok[0] == 'code':
             consume()
-            return values.get(tok[1])
+            value = values.get(tok[1])
+            return 0.0 if value is None else value
         if tok[1] in ('(', '['):
             consume()
             result = parse_expr()
@@ -696,7 +705,9 @@ def _formula(formula_str: str, target_code: str, code: str, desc: str, sev: Seve
     if rhs_expr:
         rhs_val = _eval_formula(rhs_expr, ctx.values)
         if lhs_val is None or rhs_val is None:
-            return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Expression could not be evaluated (missing data)")
+            return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Expression could not be evaluated (division by zero or invalid formula)")
+        if lhs_val == 0 and rhs_val == 0:
+            return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Both sides are zero (no activity)")
         if compare(lhs_val, rhs_val):
             return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, f"Left={lhs_val} {shown} Right={rhs_val}")
         return RuleResult(code, desc, RuleStatus.FAIL, sev, rtype,
@@ -704,9 +715,11 @@ def _formula(formula_str: str, target_code: str, code: str, desc: str, sev: Seve
 
     target_val = _v(ctx, target_code) if target_code else None
     if lhs_val is None:
-        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Formula could not be evaluated (missing data)")
+        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Formula could not be evaluated (division by zero or invalid formula)")
     if target_val is None:
-        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, f"Target indicator {target_code} missing")
+        target_val = 0
+    if lhs_val == 0 and target_val == 0:
+        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Both sides are zero (no activity)")
     if compare(lhs_val, target_val):
         return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, f"Formula={lhs_val} {shown} {target_code}={target_val}")
     return RuleResult(code, desc, RuleStatus.FAIL, sev, rtype, f"Formula={lhs_val} {op} {target_code}={target_val}")

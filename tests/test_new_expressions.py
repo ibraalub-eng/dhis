@@ -86,11 +86,13 @@ def test_lt_fails_when_child_exceeds_parent():
     assert result.status == RuleStatus.FAIL
 
 
-def test_lt_passes_with_missing_data():
+def test_lt_fails_when_the_parent_is_blank():
+    # A blank parent is read as 0, so a reported child cannot be below it.
     rule = _make_rule("X002", "lt", {"child": "5.b.1", "parent": "5"})
     ctx = _make_ctx({"5.b.1": 30})
     result = dispatch_rule(rule, ctx)
-    assert result.status == RuleStatus.PASS
+    assert result.status == RuleStatus.FAIL
+    assert "5=0" in result.details
 
 
 # ── ge_factor: parent * factor >= sum(children) ──────────────────────
@@ -137,11 +139,12 @@ def test_ge_factor_factor_below_one_requires_margin():
     assert result.status == RuleStatus.FAIL
 
 
-def test_ge_factor_passes_with_missing_parent():
+def test_ge_factor_fails_when_the_parent_is_blank():
+    # Parent 0 x 1.1 = 0 against a reported children sum of 90.
     rule = _make_rule("X003", "ge_factor", {"parent": "2", "children": ["3", "4"], "factor": 1.1})
     ctx = _make_ctx({"3": 50, "4": 40})
     result = dispatch_rule(rule, ctx)
-    assert result.status == RuleStatus.PASS
+    assert result.status == RuleStatus.FAIL
 
 
 # ── Zero guards: all-zero reports must PASS (R060 flags those facilities) ─
@@ -370,10 +373,11 @@ def test_parent_le_passes_with_missing_parent():
     assert dispatch_rule(rule, ctx).status == RuleStatus.PASS
 
 
-def test_parent_le_passes_with_no_child_data():
+def test_parent_le_fails_with_no_child_data():
+    # The blank children sum to 0 and cannot account for a reported parent.
     rule = _make_rule("X010", "parent_le", {"parent": "10.a.1", "children": ["10.a.1.1", "10.a.1.2"]})
     ctx = _make_ctx({"10.a.1": 100})
-    assert dispatch_rule(rule, ctx).status == RuleStatus.PASS
+    assert dispatch_rule(rule, ctx).status == RuleStatus.FAIL
 
 
 def test_parent_le_passes_when_both_zero():

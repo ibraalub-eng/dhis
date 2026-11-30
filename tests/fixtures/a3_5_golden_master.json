@@ -7,183 +7,183 @@
         "confidence": {
           "counts": [
             20,
-            7,
-            11,
-            2,
+            10,
+            10,
+            0,
             0
           ],
           "level": "MEDIUM",
-          "overall": 72.6
+          "overall": 76.4
         },
         "coverage": [],
         "quality": {
           "completeness": 13.3,
-          "consistency": 97.1,
-          "issues": "[\"R002: Primigravida + Multigravida \\u2248 Total Deliveries\", \"R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
+          "consistency": 81.9,
+          "issues": "[\"R002: Primigravida + Multigravida \\u2248 Total Deliveries\", \"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R016: Fresh + Macerated Stillbirth = Fetal Deaths >24w\", \"R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity\", \"R067: Hemorrhage = Postpartum + Antepartum + Early Pregnancy Hemorrhage + Non-Obstetric Bleeding + Uterine Inversion/Other\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
           "outlier_penalty": 1.8,
-          "rule_compliance": 97.0,
-          "score": 76.3
+          "rule_compliance": 82.1,
+          "score": 67.2
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=105.0 >= children sum=105.0"
+            "Left=105 >= Right=105"
           ],
           "R002": [
             "FAIL",
-            "Total Deliveries=105.0 but children sum=100.0, diff=5.00"
+            "Left=105 = Right=100 does not hold"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=99 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R016": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=4 = Right=0 does not hold"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=4.0 <= Total Deliveries=105.0"
+            "Left=4 <= Right=105"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=105"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=2.0 <= Severe Maternal Morbidity (SMM)=5.0"
+            "Left=2 <= Right=5"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R051": [
             "PASS",
@@ -227,51 +227,51 @@
           ],
           "R061": [
             "FAIL",
-            "Severe Maternal Morbidity (SMM)=5.0 but children sum=2.0, diff=3.00"
+            "Left=5 = Right=2 does not hold"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R067": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=2 = Right=0 does not hold"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=110.25 >= children sum=99.0"
+            "Left=105x1.05 >= Right=99"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=105.0 > children sum=4.0"
+            "Left=105 > Right=4"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=1.0 < Live Births=99.0"
+            "Left=1 < Right=99"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-4.0 = Live Births=99.0"
           ],
           "R073": [
             "PASS",
@@ -283,24 +283,34 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=105.0"
           ],
           "R076": [
             "PASS",
             "Formula=20.0 < Total Deliveries=105.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=103.0 = Total Deliveries=105.0"
           ]
         },
         "run": {
           "issues": [
             "Anomaly: Fetal Deaths >24 weeks (HIGH)",
             "R002: Primigravida + Multigravida ≈ Total Deliveries",
-            "R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity"
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R016: Fresh + Macerated Stillbirth = Fetal Deaths >24w",
+            "R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity",
+            "R067: Hemorrhage = Postpartum + Antepartum + Early Pregnancy Hemorrhage + Non-Obstetric Bleeding + Uterine Inversion/Other",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 76.3
+          "score": 67.2
         },
         "trends": [
           [
@@ -365,177 +375,177 @@
             0
           ],
           "level": "MEDIUM",
-          "overall": 70.0
+          "overall": 70.4
         },
         "coverage": [],
         "quality": {
           "completeness": 13.3,
-          "consistency": 98.2,
-          "issues": "[\"R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity\", \"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
+          "consistency": 83.0,
+          "issues": "[\"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R016: Fresh + Macerated Stillbirth = Fetal Deaths >24w\", \"R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity\", \"R067: Hemorrhage = Postpartum + Antepartum + Early Pregnancy Hemorrhage + Non-Obstetric Bleeding + Uterine Inversion/Other\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
           "outlier_penalty": 40.0,
-          "rule_compliance": 98.5,
-          "score": 71.4
+          "rule_compliance": 83.6,
+          "score": 62.3
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=430.0 >= children sum=430.0"
+            "Left=430 >= Right=430"
           ],
           "R002": [
             "PASS",
-            "Total Deliveries=430.0 == children sum=430.0"
+            "Left=430 = Right=430"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=400 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R016": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=8 = Right=0 does not hold"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=8.0 <= Total Deliveries=430.0"
+            "Left=8 <= Right=430"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=430"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=6.0 <= Severe Maternal Morbidity (SMM)=12.0"
+            "Left=6 <= Right=12"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R051": [
             "PASS",
@@ -579,51 +589,51 @@
           ],
           "R061": [
             "FAIL",
-            "Severe Maternal Morbidity (SMM)=12.0 but children sum=6.0, diff=6.00"
+            "Left=12 = Right=6 does not hold"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R067": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=6 = Right=0 does not hold"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=451.50 >= children sum=400.0"
+            "Left=430x1.05 >= Right=400"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=430.0 > children sum=8.0"
+            "Left=430 > Right=8"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=3.0 < Live Births=400.0"
+            "Left=3 < Right=400"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-8.0 = Live Births=400.0"
           ],
           "R073": [
             "PASS",
@@ -635,15 +645,15 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=430.0"
           ],
           "R076": [
             "PASS",
             "Formula=48.0 < Total Deliveries=430.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=408.0 = Total Deliveries=430.0"
           ]
         },
         "run": {
@@ -659,9 +669,19 @@
             "Anomaly: Primigravida (VERY_HIGH)",
             "Anomaly: Severe Maternal Morbidity (SMM) (HIGH)",
             "Anomaly: Total Deliveries (VERY_HIGH)",
-            "R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity"
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R016: Fresh + Macerated Stillbirth = Fetal Deaths >24w",
+            "R061: Severe Maternal Morbidity (SMM) = Hemorrhage + Uterine Rupture + Relaparotomy + Hysterectomy + Hypertensive Disorders + Sepsis + Respiratory Failure + Cardiac ICU + Renal Failure + Thromboembolism + Neurological Complications + Anaesthesia Complications + Unplanned ICU + Self-Harm/Suicide + Other Morbidity",
+            "R067: Hemorrhage = Postpartum + Antepartum + Early Pregnancy Hemorrhage + Non-Obstetric Bleeding + Uterine Inversion/Other",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 71.4
+          "score": 62.3
         },
         "trends": [
           [
@@ -752,172 +772,172 @@
         "coverage": [],
         "quality": {
           "completeness": 16.9,
-          "consistency": 100.0,
-          "issues": "[\"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
+          "consistency": 88.3,
+          "issues": "[\"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
           "outlier_penalty": 1.8,
-          "rule_compliance": 100.0,
-          "score": 78.9
+          "rule_compliance": 88.1,
+          "score": 71.8
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=105.0 >= children sum=105.0"
+            "Left=105 >= Right=105"
           ],
           "R002": [
             "PASS",
-            "Total Deliveries=105.0 == children sum=100.0"
+            "Left=105 = Right=100"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=99 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R016": [
             "PASS",
-            "No child data to compare"
+            "Left=4 = Right=0"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=4.0 <= Total Deliveries=105.0"
+            "Left=4 <= Right=105"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=105"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=2.0 <= Severe Maternal Morbidity (SMM)=5.0"
+            "Left=2 <= Right=5"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R051": [
             "PASS",
@@ -961,51 +981,51 @@
           ],
           "R061": [
             "PASS",
-            "Severe Maternal Morbidity (SMM)=5.0 == children sum=2.0"
+            "Left=5 = Right=2"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R067": [
             "PASS",
-            "No child data to compare"
+            "Left=2 = Right=0"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=110.25 >= children sum=99.0"
+            "Left=105x1.05 >= Right=99"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=105.0 > children sum=4.0"
+            "Left=105 > Right=4"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=1.0 < Live Births=99.0"
+            "Left=1 < Right=99"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-4.0 = Live Births=99.0"
           ],
           "R073": [
             "PASS",
@@ -1017,22 +1037,30 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=105.0"
           ],
           "R076": [
             "PASS",
             "Formula=20.0 < Total Deliveries=105.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=103.0 = Total Deliveries=105.0"
           ]
         },
         "run": {
           "issues": [
-            "Anomaly: Fetal Deaths >24 weeks (HIGH)"
+            "Anomaly: Fetal Deaths >24 weeks (HIGH)",
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 78.9
+          "score": 71.8
         },
         "trends": [
           [
@@ -1102,172 +1130,172 @@
         "coverage": [],
         "quality": {
           "completeness": 16.9,
-          "consistency": 100.0,
-          "issues": "[\"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
+          "consistency": 88.3,
+          "issues": "[\"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
           "outlier_penalty": 40.0,
-          "rule_compliance": 100.0,
-          "score": 73.2
+          "rule_compliance": 88.1,
+          "score": 66.1
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=430.0 >= children sum=430.0"
+            "Left=430 >= Right=430"
           ],
           "R002": [
             "PASS",
-            "Total Deliveries=430.0 == children sum=430.0"
+            "Left=430 = Right=430"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=400 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R016": [
             "PASS",
-            "No child data to compare"
+            "Left=8 = Right=0"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=8.0 <= Total Deliveries=430.0"
+            "Left=8 <= Right=430"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=430"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=6.0 <= Severe Maternal Morbidity (SMM)=12.0"
+            "Left=6 <= Right=12"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R051": [
             "PASS",
@@ -1311,51 +1339,51 @@
           ],
           "R061": [
             "PASS",
-            "Severe Maternal Morbidity (SMM)=12.0 == children sum=6.0"
+            "Left=12 = Right=6"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R067": [
             "PASS",
-            "No child data to compare"
+            "Left=6 = Right=0"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=451.50 >= children sum=400.0"
+            "Left=430x1.05 >= Right=400"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=430.0 > children sum=8.0"
+            "Left=430 > Right=8"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=3.0 < Live Births=400.0"
+            "Left=3 < Right=400"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-8.0 = Live Births=400.0"
           ],
           "R073": [
             "PASS",
@@ -1367,15 +1395,15 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=430.0"
           ],
           "R076": [
             "PASS",
             "Formula=48.0 < Total Deliveries=430.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=408.0 = Total Deliveries=430.0"
           ]
         },
         "run": {
@@ -1390,9 +1418,17 @@
             "Anomaly: Normal Vaginal Deliveries (VERY_HIGH)",
             "Anomaly: Primigravida (VERY_HIGH)",
             "Anomaly: Severe Maternal Morbidity (SMM) (HIGH)",
-            "Anomaly: Total Deliveries (VERY_HIGH)"
+            "Anomaly: Total Deliveries (VERY_HIGH)",
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 73.2
+          "score": 66.1
         },
         "trends": [
           [
@@ -1483,172 +1519,172 @@
         "coverage": [],
         "quality": {
           "completeness": 16.9,
-          "consistency": 100.0,
-          "issues": "[\"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
+          "consistency": 88.3,
+          "issues": "[\"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\"]",
           "outlier_penalty": 1.8,
-          "rule_compliance": 100.0,
-          "score": 78.9
+          "rule_compliance": 88.1,
+          "score": 71.8
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=105.0 >= children sum=105.0"
+            "Left=105 >= Right=105"
           ],
           "R002": [
             "PASS",
-            "Total Deliveries=105.0 == children sum=100.0"
+            "Left=105 = Right=100"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=105 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=20 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=20"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=99 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R016": [
             "PASS",
-            "No child data to compare"
+            "Left=4 = Right=0"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=4.0 <= Total Deliveries=105.0"
+            "Left=4 <= Right=105"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=105"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=99"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=2"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=2.0 <= Severe Maternal Morbidity (SMM)=5.0"
+            "Left=2 <= Right=5"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R051": [
             "PASS",
@@ -1692,51 +1728,51 @@
           ],
           "R061": [
             "PASS",
-            "Severe Maternal Morbidity (SMM)=5.0 == children sum=2.0"
+            "Left=5 = Right=2"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=5"
           ],
           "R067": [
             "PASS",
-            "No child data to compare"
+            "Left=2 = Right=0"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=110.25 >= children sum=99.0"
+            "Left=105x1.05 >= Right=99"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=105.0 > children sum=4.0"
+            "Left=105 > Right=4"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=1.0 < Live Births=99.0"
+            "Left=1 < Right=99"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-4.0 = Live Births=99.0"
           ],
           "R073": [
             "PASS",
@@ -1748,22 +1784,30 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=105.0"
           ],
           "R076": [
             "PASS",
             "Formula=20.0 < Total Deliveries=105.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=103.0 = Total Deliveries=105.0"
           ]
         },
         "run": {
           "issues": [
-            "Anomaly: Fetal Deaths >24 weeks (HIGH)"
+            "Anomaly: Fetal Deaths >24 weeks (HIGH)",
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 78.9
+          "score": 71.8
         },
         "trends": [
           [
@@ -1833,172 +1877,172 @@
         "coverage": [],
         "quality": {
           "completeness": 16.9,
-          "consistency": 100.0,
-          "issues": "[\"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
+          "consistency": 88.3,
+          "issues": "[\"R003: Age group sum \\u2248 Total Deliveries\", \"R004: In-facility + Out-of-facility \\u2248 Total Deliveries\", \"R005: Low Risk + High Risk \\u2248 Total Deliveries\", \"R006: Emergency + Planned C/S = Total C-sections\", \"R007: Primary + Repeat C/S = Total C-sections\", \"R011: Male + Female + Unknown = Live Births\", \"R072: Twins formula: ({6.e} * 2) - {7} = {6}\", \"R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)\", \"Anomaly: Total Deliveries (VERY_HIGH)\", \"Anomaly: Primigravida (VERY_HIGH)\", \"Anomaly: Multigravida (VERY_HIGH)\", \"Anomaly: Normal Vaginal Deliveries (VERY_HIGH)\", \"Anomaly: Caesarean Sections (VERY_HIGH)\", \"Anomaly: Live Births (VERY_HIGH)\", \"Anomaly: Fetal Deaths >24 weeks (HIGH)\", \"Anomaly: Severe Maternal Morbidity (SMM) (HIGH)\", \"Anomaly: Hemorrhage (HIGH)\", \"Anomaly: NICU admissions (HIGH)\", \"... and 12 more flagged indicator(s)\"]",
           "outlier_penalty": 40.0,
-          "rule_compliance": 100.0,
-          "score": 73.2
+          "rule_compliance": 88.1,
+          "score": 66.1
         },
         "rules": {
           "R001": [
             "PASS",
-            "Total Deliveries=430.0 >= children sum=430.0"
+            "Left=430 >= Right=430"
           ],
           "R002": [
             "PASS",
-            "Total Deliveries=430.0 == children sum=430.0"
+            "Left=430 = Right=430"
           ],
           "R003": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R004": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R005": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=430 = Right=0 does not hold"
           ],
           "R006": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R007": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=110 = Right=0 does not hold"
           ],
           "R008": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R009": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R010": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=110"
           ],
           "R011": [
-            "PASS",
-            "No child data to compare"
+            "FAIL",
+            "Left=400 = Right=0 does not hold"
           ],
           "R012": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R013": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R014": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R015": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R016": [
             "PASS",
-            "No child data to compare"
+            "Left=8 = Right=0"
           ],
           "R017": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R018": [
             "PASS",
-            "Fetal Deaths >24 weeks=8.0 <= Total Deliveries=430.0"
+            "Left=8 <= Right=430"
           ],
           "R019": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=430"
           ],
           "R020": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=400"
           ],
           "R021": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R022": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R023": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=6"
           ],
           "R024": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R025": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R026": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R027": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R028": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R029": [
             "PASS",
-            "Missing data"
+            "Both sides are zero (no activity)"
           ],
           "R030": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R031": [
             "PASS",
-            "Hemorrhage=6.0 <= Severe Maternal Morbidity (SMM)=12.0"
+            "Left=6 <= Right=12"
           ],
           "R032": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R033": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R034": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R035": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R036": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R037": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R038": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R039": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R040": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R051": [
             "PASS",
@@ -2042,51 +2086,51 @@
           ],
           "R061": [
             "PASS",
-            "Severe Maternal Morbidity (SMM)=12.0 == children sum=6.0"
+            "Left=12 = Right=6"
           ],
           "R062": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R063": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R064": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R065": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R066": [
             "PASS",
-            "Missing data"
+            "Left=0 <= Right=12"
           ],
           "R067": [
             "PASS",
-            "No child data to compare"
+            "Left=6 = Right=0"
           ],
           "R068": [
             "PASS",
-            "No data available"
+            "Both sides are zero (no activity)"
           ],
           "R069": [
             "PASS",
-            "Total Deliveriesx1.05=451.50 >= children sum=400.0"
+            "Left=430x1.05 >= Right=400"
           ],
           "R070": [
             "PASS",
-            "Total Deliveries=430.0 > children sum=8.0"
+            "Left=430 > Right=8"
           ],
           "R071": [
             "PASS",
-            "Neonatal deaths=3.0 < Live Births=400.0"
+            "Left=3 < Right=400"
           ],
           "R072": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=-8.0 = Live Births=400.0"
           ],
           "R073": [
             "PASS",
@@ -2098,15 +2142,15 @@
           ],
           "R075": [
             "PASS",
-            "Formula could not be evaluated (missing data)"
+            "Formula=0.0 < Total Deliveries=430.0"
           ],
           "R076": [
             "PASS",
             "Formula=48.0 < Total Deliveries=430.0"
           ],
           "R078": [
-            "PASS",
-            "Formula could not be evaluated (missing data)"
+            "FAIL",
+            "Formula=408.0 = Total Deliveries=430.0"
           ]
         },
         "run": {
@@ -2121,9 +2165,17 @@
             "Anomaly: Normal Vaginal Deliveries (VERY_HIGH)",
             "Anomaly: Primigravida (VERY_HIGH)",
             "Anomaly: Severe Maternal Morbidity (SMM) (HIGH)",
-            "Anomaly: Total Deliveries (VERY_HIGH)"
+            "Anomaly: Total Deliveries (VERY_HIGH)",
+            "R003: Age group sum ≈ Total Deliveries",
+            "R004: In-facility + Out-of-facility ≈ Total Deliveries",
+            "R005: Low Risk + High Risk ≈ Total Deliveries",
+            "R006: Emergency + Planned C/S = Total C-sections",
+            "R007: Primary + Repeat C/S = Total C-sections",
+            "R011: Male + Female + Unknown = Live Births",
+            "R072: Twins formula: ({6.e} * 2) - {7} = {6}",
+            "R078: Live Births + Stillbirths = Total Deliveries + (Babies from multiples - Multiple pregnancies)"
           ],
-          "score": 73.2
+          "score": 66.1
         },
         "trends": [
           [

@@ -58,9 +58,10 @@ def test_parent_lt_passes_without_parent_value():
     assert res.status == RuleStatus.PASS
 
 
-def test_parent_lt_passes_with_no_child_data():
+def test_parent_lt_fails_with_no_child_data():
+    # Blank children count as 0, so they never exceed a reported parent of 100.
     res = _eval("parent_lt", {"parent": "2", "children": ["3", "4"]}, {"2": 100})
-    assert res.status == RuleStatus.PASS
+    assert res.status == RuleStatus.FAIL
 
 
 def test_parent_lt_ref_codes_cover_parent_and_children():

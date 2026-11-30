@@ -70,8 +70,8 @@ def test_eval_constant_only():
     assert _eval_formula("2 * 3 + 1", {}) == 7.0
 
 
-def test_eval_missing_indicator_returns_none():
-    assert _eval_formula("{6} + {9}", {"6": 3}) is None
+def test_eval_missing_indicator_counts_as_zero():
+    assert _eval_formula("{6} + {9}", {"6": 3}) == 3.0
 
 
 def test_eval_division_by_zero_returns_none():
@@ -99,18 +99,28 @@ def test_formula_rule_fails_when_not_equal():
     assert result.status == RuleStatus.FAIL
 
 
-def test_formula_rule_passes_when_missing_formula_data():
+def test_formula_rule_reads_blank_formula_data_as_zero():
+    # 7 is blank -> 0, so the formula gives 12 against a reported target of 11
     rule = make_rule("({6.e} * 2) - {7}", "6")
     ctx = _make_ctx({"6": 11, "6.e": 6})
     result = dispatch_rule(rule, ctx)
-    assert result.status == RuleStatus.PASS
+    assert result.status == RuleStatus.FAIL
+    assert "Formula=12.0 = 6=11" in result.details
 
 
-def test_formula_rule_passes_when_target_missing():
+def test_formula_rule_reads_a_blank_target_as_zero():
     rule = make_rule("({6.e} * 2) - {7}", "6")
     ctx = _make_ctx({"6.e": 6, "7": 1})
     result = dispatch_rule(rule, ctx)
+    assert result.status == RuleStatus.FAIL
+    assert "6=0" in result.details
+
+
+def test_formula_rule_with_no_data_at_all_is_no_activity():
+    rule = make_rule("({6.e} * 2) - {7}", "6")
+    result = dispatch_rule(rule, _make_ctx({}))
     assert result.status == RuleStatus.PASS
+    assert "zero" in result.details.lower()
 
 
 def test_formula_rule_severity_and_type_preserved():
@@ -296,11 +306,19 @@ def test_two_sided_formula_rule_respects_the_operator():
     assert "Left=106 > Right=105" in result.details
 
 
-def test_two_sided_formula_rule_passes_when_a_side_has_missing_data():
+def test_two_sided_formula_rule_counts_a_blank_side_as_zero():
+    # 6.d is already 0; dropping the cell keeps the identity (105 == 105).
     values = {k: v for k, v in _USER_VALUES.items() if k != "6.d"}
     result = dispatch_rule(_make_two_sided_rule(), _make_ctx(values))
     assert result.status == RuleStatus.PASS
-    assert "could not be evaluated" in result.details
+    assert "Left=105 == Right=105" in result.details
+
+    # A blank 6.e drops the right side to 5, so the identity no longer holds:
+    # the missing indicator is read as 0 and the rule FAILs instead of skipping.
+    blank = {k: v for k, v in _USER_VALUES.items() if k != "6.e"}
+    result = dispatch_rule(_make_two_sided_rule(), _make_ctx(blank))
+    assert result.status == RuleStatus.FAIL
+    assert "Left=105 = Right=5" in result.details
 
 
 def test_ref_codes_include_both_sides():

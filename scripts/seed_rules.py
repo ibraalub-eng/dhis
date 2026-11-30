@@ -697,7 +697,7 @@ RULES = [
         "expression_type": "formula",
         # 6 + 7 = 2 + ({6.e} - {6.d})  ⇔  2 = 6 + 7 - ({6.e} - {6.d})
         "params": json.dumps({"formula": "{6} + {7} - ({6.e} - {6.d})", "target": "2", "op": "="}),
-        "description": "Live Births (6) + Stillbirths >24w (7) must equal Total Deliveries (2) + [Babies from multiples (6.e) − Multiple pregnancies (6.d)] — every delivery is one mother, so the extra babies of a multiple pregnancy are the only births that can exceed the delivery count",
+        "description": "Live Births (6) + Stillbirths >24w (7) must equal Total Deliveries (2) + (Babies from multiples (6.e) − Multiple pregnancies (6.d)). Each delivery is one mother, so the extra babies of a multiple pregnancy are the only births that can exceed the delivery count; an unreported indicator counts as 0.",
     },
 ]
 
@@ -840,7 +840,9 @@ def seed_rules(session=None):
     Existing rows are left untouched; only rules whose code is missing from the
     DB are inserted. This keeps the Rules Manager up to date as SUM_RULE_SPECS
     grows without overwriting user edits — including the name and description,
-    which the Rules Manager owns once the row exists.
+    which the Rules Manager owns once the row exists. The one exception is a
+    blank description: that is not an edit, so it is filled from the catalog
+    (a rule created through the API otherwise stays undescribed in every UI).
     """
     own_session = session is None
     if own_session:
@@ -850,6 +852,16 @@ def seed_rules(session=None):
         removed_rules, removed_failures, removed_settings = remove_benchmark_validation_data(session)
         existing = {r.code: r for r in session.query(Rule).all()}
         added = 0
+        backfilled = 0
+        for r in RULES:
+            row = existing.get(r["code"])
+            if row is not None and not (row.description or "").strip() and r["description"]:
+                # A blank description is not a user edit (rules created through
+                # the API can land with description=""): fill it from the
+                # catalog so the Rules Manager drawer and edit form explain what
+                # the rule checks. Existing non-blank text is never overwritten.
+                row.description = r["description"]
+                backfilled += 1
         for idx, r in enumerate(RULES):
             if r["code"] not in existing:
                 rule = Rule(
@@ -865,13 +877,15 @@ def seed_rules(session=None):
                 )
                 session.add(rule)
                 added += 1
-        if added or removed_rules or removed_failures or removed_settings:
+        if added or backfilled or removed_rules or removed_failures or removed_settings:
             session.commit()
         if own_session:
             total = session.query(Rule).count()
             if added:
                 print(f"Added {added} missing rule(s).")
-            else:
+            if backfilled:
+                print(f"Filled {backfilled} blank rule description(s).")
+            if not added and not backfilled:
                 print(f"Rules table is up to date ({total} rules).")
     finally:
         if own_session:

@@ -196,8 +196,11 @@ def test_seed_op_rules_dispatch_correctly(db_session):
     # no multiple pregnancies: the extra-babies term is zero, 6 + 7 must equal 2
     assert _run("R078", {"6": 80, "7": 2, "2": 82, "6.d": 0, "6.e": 0}).status == RuleStatus.PASS
     assert _run("R078", {"6": 80, "7": 2, "2": 83, "6.d": 0, "6.e": 0}).status == RuleStatus.FAIL
-    # missing data must never fail a rule (formula unobservable -> PASS)
-    assert _run("R078", {"6": 100, "7": 5, "2": 99, "6.d": 6}).status == RuleStatus.PASS
+    # a blank indicator counts as 0, so the identity must still hold:
+    # 105 (left) vs 99 + (0 - 6) = 93 (right) -> FAIL instead of passing
+    assert _run("R078", {"6": 100, "7": 5, "2": 99, "6.d": 6}).status == RuleStatus.FAIL
+    # ...but an entirely blank month is 0 == 0: "no activity", not a failure
+    assert _run("R078", {}).status == RuleStatus.PASS
     assert _run("R074", {}).status == RuleStatus.PASS
 
 

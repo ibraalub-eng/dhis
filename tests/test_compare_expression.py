@@ -9,10 +9,11 @@ single policy:
   "ordered" for ``>``, ``>=``, ``<``, ``<=`` (``>`` means "greater by more than
   epsilon"). Nothing is compared bit-exactly, because computed sums are rarely
   bit-exact.
-* **Missing data** — a side that carries no value makes the comparison not
-  evaluable, and it PASSes. An unreported total is never read as zero, so
-  missing data never produces a FAIL.
-* **Zero/zero** — both sides zero is "no activity" and PASSes for every type.
+* **Missing data** — an unreported indicator counts as ZERO, so a reported
+  total against a blank breakdown (or the reverse) is evaluated and can FAIL.
+  Only a rule naming no indicator on a side is "not evaluable".
+* **Zero/zero** — both sides zero (reported or blank) is "no activity" and
+  PASSes for every type, so an empty month is never a failure.
 
 Each behavioural test checks the legacy type *and* the `compare` rule built by
 ``normalize_compare_params`` on the same values, so the conversion cannot drift
@@ -221,7 +222,11 @@ def test_a_tighter_policy_tightens_the_loose_types_too():
     _both("ge", {"parent": "2", "children": ["6.d"]}, values, FAIL, eq_tolerance=0.0)
 
 
-# ── policy 2: missing data never fails ───────────────────────────────
+# ── policy 2: an unreported side counts as zero ──────────────────────
+#
+# A blank cell is data-quality evidence, not an excuse to skip the rule: a
+# total reported while its breakdown is blank (or the reverse) must reconcile
+# against zero. Only 0/0 — every side blank — stays PASS as "no activity".
 
 _MISSING_CASES = [
     {},
@@ -231,28 +236,48 @@ _MISSING_CASES = [
     {"6": 5, "6.d": 2, "6.e": 3},          # le_sum with its sum present
 ]
 
+#: case label -> {expr: expected status} at the zero a blank side is read as.
+_MISSING_EXPECTED = {
+    "empty": {expr: PASS for expr in LEGACY_COMPARE_TYPES},
+    "2": {  # parent 5, children 0
+        "ge": PASS, "gt": PASS, "eq": FAIL, "ge_factor": PASS,
+        "parent_le": FAIL, "parent_lt": FAIL,
+        "le": PASS, "lt": PASS, "le_sum": PASS,
+    },
+    "6.d,6.e": {  # parent 0, children 5
+        "ge": FAIL, "gt": FAIL, "eq": FAIL, "ge_factor": FAIL,
+        "parent_le": PASS, "parent_lt": PASS,
+        "le": PASS, "lt": PASS, "le_sum": FAIL,
+    },
+    "6": {  # child 4, parent 0
+        "ge": PASS, "gt": PASS, "eq": PASS, "ge_factor": PASS,
+        "parent_le": PASS, "parent_lt": PASS,
+        "le": FAIL, "lt": FAIL, "le_sum": PASS,
+    },
+    "6,6.d,6.e": {  # child 5, parent 0, children 5
+        "ge": FAIL, "gt": FAIL, "eq": FAIL, "ge_factor": FAIL,
+        "parent_le": PASS, "parent_lt": PASS,
+        "le": FAIL, "lt": FAIL, "le_sum": PASS,
+    },
+}
+
 
 @pytest.mark.parametrize("expr", LEGACY_COMPARE_TYPES)
 @pytest.mark.parametrize("values", _MISSING_CASES, ids=lambda v: ",".join(sorted(v)) or "empty")
-def test_missing_data_passes_for_every_type(expr, values):
-    """Either side carrying no value is "not evaluable" — and never a FAIL."""
-    _both(expr, _params(expr), values, PASS)
+def test_a_blank_side_counts_as_zero_for_every_type(expr, values):
+    label = ",".join(sorted(values)) or "empty"
+    _both(expr, _params(expr), values, _MISSING_EXPECTED[label][expr])
 
 
-def test_the_missing_side_is_named_in_the_details():
-    """The unified skip is explained, not silently swallowed."""
-    for expr, params in (("ge", {"parent": "2", "children": ["6.d"]}),
-                         ("gt", {"parent": "2", "children": ["6.d"]}),
-                         ("eq", {"parent": "2", "children": ["6.d"]})):
-        result = _run(expr, params, {"2": 100})
-        assert result.status == PASS
-        assert "child data" in result.details.lower()
-    # A single-code side says so plainly.
-    assert "missing" in _run("le", {"child": "6", "parent": "2"}, {"2": 5}).details.lower()
-    # A sum with no reported member is NOT read as zero: 100 >= 0 would pass
-    # silently, but the rule must say it could not be evaluated.
-    assert "no child data" in _run("le_sum", {"child": "6", "children": ["6.d"]},
-                                   {"6": 100}).details.lower()
+def test_the_zero_from_a_blank_side_is_shown_in_the_details():
+    """The reading is explained, not silently swallowed."""
+    result = _run("eq", {"parent": "2", "children": ["6.d", "6.e"]}, {"2": 100})
+    assert result.status == FAIL
+    assert "100" in result.details and "0" in result.details
+    # le: a blank child is 0, which is still <= a reported parent.
+    result = _run("le", {"child": "6", "parent": "2"}, {"2": 5})
+    assert result.status == PASS
+    assert "6=0" in result.details
 
 
 # ── policy 3: zero/zero is "no activity" for every type ──────────────
@@ -329,6 +354,17 @@ def test_invalid_compare_params_pass_instead_of_raising():
     result = _run("compare", {"left": {"codes": ["2"], "agg": "single"}}, {"2": 5})
     assert result.status == PASS
     assert "left and right" in result.details
+
+
+def test_a_side_naming_no_indicator_is_not_evaluated(db_session):
+    """A malformed rule passes with an explanation — only real data is read as 0."""
+    result = _run("compare", {
+        "left": {"codes": [], "agg": "single"},
+        "right": {"codes": ["2"], "agg": "single"},
+        "op": ">=",
+    }, {"2": 5})
+    assert result.status == PASS
+    assert "could not be evaluated" in result.details
 
 
 def test_compare_feeds_the_coverage_pass(db_session):
