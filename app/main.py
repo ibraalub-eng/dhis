@@ -69,7 +69,6 @@ from app.monitoring import (  # noqa: E402
     setup_structured_logging,
 )
 from app.tasks import get_task  # noqa: E402
-from scripts.seed_hospital_metadata import seed_hospital_metadata  # noqa: E402
 from scripts.seed_indicators import (  # noqa: E402
     seed_indicators,
     seed_rate_config,
@@ -501,6 +500,7 @@ CANONICAL_PERMISSION_CODENAMES = [
     "reports.read", "reports.export",
     "comparative.read", "regional.read",
     "dashboard.write",
+    "analysis.run",
     "rules.write", "rules.manage",
     "settings.write",
     "ai.read", "ai.write",
@@ -576,6 +576,7 @@ def _ensure_admin_user(session):
                     "reports.read", "reports.export",
                     "comparative.read", "regional.read",
                     "dashboard.write",
+                    "analysis.run",
                     "rules.write", "rules.manage",
                     "settings.write",
                     "ai.read", "ai.write",
@@ -799,14 +800,6 @@ async def lifespan(app: FastAPI):
             except Exception as e:
                 print(f"[startup] System indicator migration error (non-fatal): {e}")
 
-            # Apply hospital metadata (OrgUnit ID, Ownership, Governorate, Type)
-            # from scripts/hospital_metadata.json - safe to run every startup.
-            try:
-                updated = seed_hospital_metadata(session)
-                if updated:
-                    print(f"[startup] Applied metadata to {updated} hospitals")
-            except Exception as e:
-                print(f"[startup] Hospital metadata seeding skipped: {e}")
 
             # Auto-deactivate hospitals that have no indicator data
             try:

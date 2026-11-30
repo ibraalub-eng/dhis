@@ -1553,15 +1553,38 @@ def _run_reanalyze_all(hosp_list, frc, progress_cb=None):
         bg_db.close()
 
 
-@router.post("/reanalyze-all", dependencies=[Depends(require_permission("dashboard.write"))])
+@router.post("/reanalyze-all", dependencies=[Depends(require_permission("analysis.run"))])
 def reanalyze_all(
     force: bool = Query(False, description="Force re-analysis even if cached results exist"),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
-    _user=Depends(require_permission("dashboard.write")),
+    _user=Depends(require_permission("analysis.run")),
 ):
-    hospitals = db.query(Hospital).filter(Hospital.is_active.is_(True)).all()
-    task_id = create_task("Re-analyze All", lambda: None)
+    allowed_hospital_ids = get_user_hospital_ids(_user, db)
+    if allowed_hospital_ids == []:
+        raise HTTPException(
+            status_code=403,
+            detail="No hospitals are assigned to this user.",
+        )
+
+    hospitals_query = db.query(Hospital).filter(Hospital.is_active.is_(True))
+    if allowed_hospital_ids is not None:
+        hospitals_query = hospitals_query.filter(
+            Hospital.id.in_(allowed_hospital_ids)
+        )
+    hospitals = hospitals_query.all()
+
+    if not hospitals:
+        raise HTTPException(
+            status_code=403,
+            detail="No accessible active hospitals are available for analysis.",
+        )
+
+    task_id = create_task(
+        "Re-analyze All",
+        lambda: None,
+        meta={"hospital_ids": [hospital.id for hospital in hospitals]},
+    )
 
     def _run(tid, hosp_list, frc):
         from app.tasks import set_progress
