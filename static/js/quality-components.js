@@ -88,14 +88,32 @@ function _seriesByHospital(data) {
     return series;
 }
 
+function _prevMonth(month) {
+    const parts = String(month || '').split('-');
+    let year = Number(parts[0]);
+    let m = Number(parts[1]);
+    if (!year || !m) return null;
+    m -= 1;
+    if (m === 0) { year -= 1; m = 12; }
+    return year + '-' + (m < 10 ? '0' + m : String(m));
+}
+
+// Returns the change AND the month it is measured against: a hospital whose
+// records are 2025-06 and 2026-11 must not present that 17-month jump as an
+// ordinary month-over-month move, so the cell names the comparison month
+// whenever it is not the calendar predecessor.
 function _deltaFor(row, series) {
     if (row.value == null || !row.hospital || !row.month) return null;
     const months = Object.keys(series[row.hospital] || {})
         .filter(function(m) { return m < row.month; })
         .sort();
     if (!months.length) return null;
-    const previous = series[row.hospital][months[months.length - 1]];
-    return Math.round((Number(row.value) - previous) * 10) / 10;
+    const base = months[months.length - 1];
+    const previous = series[row.hospital][base];
+    return {
+        value: Math.round((Number(row.value) - previous) * 10) / 10,
+        base: base,
+    };
 }
 
 function _filteredRows(rows, st) {
@@ -234,13 +252,22 @@ function _gapCell(gap) {
     return '<span style="color:' + color + ';font-weight:600;">' + (gap > 0 ? '+' : '') + esc(gap) + '</span>';
 }
 
-function _deltaCell(delta) {
+function _deltaCell(row) {
+    const delta = row.delta;
     if (delta == null) return '<span style="color:var(--text-muted);">—</span>';
-    if (delta === 0) return '<span style="color:var(--text-muted);font-weight:600;">0</span>';
+    const consecutive = !row.delta_base || _prevMonth(row.month) === row.delta_base;
+    const suffix = (!consecutive && delta !== 0)
+        ? ' <span style="color:var(--text-muted);font-weight:400;font-size:0.7rem;">vs '
+            + esc(row.delta_base) + '</span>'
+        : '';
+    if (delta === 0) {
+        return '<span style="color:var(--text-muted);font-weight:600;">0'
+            + (consecutive ? '' : ' ' + suffix) + '</span>';
+    }
     const up = delta > 0;
     const color = up ? '#2e7d32' : '#c62828';
     return '<span style="color:' + color + ';font-weight:600;white-space:nowrap;">'
-        + (up ? '&#9650; ' : '&#9660; ') + (up ? '+' : '') + esc(delta) + '</span>';
+        + (up ? '&#9650; ' : '&#9660; ') + (up ? '+' : '') + esc(delta) + suffix + '</span>';
 }
 
 // Each row drills into the hospital-month report the Quality Reports screen
@@ -263,7 +290,7 @@ function _cell(row, col, key) {
     if (col.type === 'value') return _valueCell(row, key);
     if (col.type === 'level') return _levelBadge(row.level);
     if (col.type === 'gap') return _gapCell(row.gap);
-    if (col.type === 'delta') return _deltaCell(row.delta);
+    if (col.type === 'delta') return _deltaCell(row);
     const v = col.get ? col.get(row) : row[col.k];
     if (v == null) return '<span style="color:var(--text-muted);">—</span>';
     return col.type === 'num' ? esc(v) + '%' : esc(v);
@@ -403,7 +430,11 @@ function _paint(root, key) {
     const cols = _columns(key);
     const series = _seriesByHospital(data);
     const withDelta = (data.rows || []).map(function(r) {
-        return Object.assign({}, r, { delta: _deltaFor(r, series) });
+        const change = _deltaFor(r, series);
+        return Object.assign({}, r, {
+            delta: change ? change.value : null,
+            delta_base: change ? change.base : null,
+        });
     });
     const rows = _filteredRows(withDelta, st);
     const sorted = _sortRows(rows, st, cols);
