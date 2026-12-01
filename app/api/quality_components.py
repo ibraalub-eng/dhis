@@ -14,6 +14,7 @@ cannot make this screen disagree with the KPI cards.
 """
 from __future__ import annotations
 
+import re
 from typing import Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -25,7 +26,7 @@ from app.database import get_db
 from app.eligibility import exclude_disabled
 from app.engine.pipeline import is_fallback_quality_row
 from app.engine.quality.scoring import quality_weights
-from app.models import ConfidenceScore, Hospital, QualityScore
+from app.models import ConfidenceScore, Hospital, Indicator, QualityScore, ValidationResult
 
 router = APIRouter(
     prefix="/quality-components",
@@ -176,6 +177,151 @@ def _quality_rows(db, hospitals, component) -> tuple:
     return out, excluded_failed
 
 
+MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+#: Severities the consistency formula knows, strongest wording first. A stored
+#: severity outside this list still costs the baseline weight 1.0, exactly as
+#: ``scoring._calc_consistency`` does.
+_SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+
+def _scoped_hospital(db: Session, user, hospital_id: int) -> Hospital:
+    """The hospital, only if it is active and inside the caller's scope."""
+    q = db.query(Hospital).filter(Hospital.id == hospital_id,
+                                  Hospital.is_active.is_(True))
+    user_hosp_ids = get_user_hospital_ids(user, db)
+    if user_hosp_ids is not None:
+        q = q.filter(Hospital.id.in_(user_hosp_ids))
+    hospital = q.first()
+    if hospital is None:
+        raise HTTPException(status_code=404,
+                            detail="Hospital not found in your scope")
+    return hospital
+
+
+def _completeness_detail(db: Session, hospital_id: int, month: str) -> dict:
+    """Why one hospital-month's completeness is what it is.
+
+    Reads through the SAME helpers the score uses (disabled sets, covered-by-
+    total, the required-code denominator), so the explanation cannot describe a
+    different calculation from the number above it.
+    """
+    from app.engine.config_resolver import load_display_policy
+    from app.engine.pipeline import (
+        get_disabled_indicator_ids,
+        get_effective_manual_disabled_ids,
+        get_enabled_values_for_hospital_month,
+        get_required_indicator_codes,
+    )
+    from app.engine.quality import compute_completeness, compute_covered_codes
+
+    auto_disable_null = load_display_policy(db).auto_disable_null
+    if auto_disable_null is None:
+        # No resolved display policy means no completeness this screen can
+        # stand behind; say so instead of inventing a denominator.
+        return {"available": False,
+                "reason": "The display policy could not be resolved."}
+
+    values = get_enabled_values_for_hospital_month(db, hospital_id, month)
+    manual_ids = set(get_effective_manual_disabled_ids(db, hospital_id, month))
+    disabled_ids = set(get_disabled_indicator_ids(
+        db, hospital_id, month, auto_disable_null=auto_disable_null))
+    disabled_codes = {
+        code for (code,) in db.query(Indicator.code)
+        .filter(Indicator.id.in_(disabled_ids)).all()
+    } if disabled_ids else set()
+    covered_codes = compute_covered_codes(values, disabled_codes, db)
+    required_codes = get_required_indicator_codes(
+        db, hospital_id, month, auto_disable_null=auto_disable_null)
+
+    filled = sorted(c for c in required_codes if values.get(c) is not None)
+    # The score's numerator is every enabled non-null value (Optional fills
+    # included, capped by compute_completeness), which can exceed the required
+    # ones. Both numbers travel so the explanation never claims 32/33 = 100%.
+    counted = sum(1 for v in values.values() if v is not None)
+    covered_required = sorted(set(required_codes) & set(covered_codes))
+    missing = sorted(set(required_codes) - set(filled) - set(covered_required))
+    denominator = len(required_codes) - len(covered_required)
+    names = {}
+    if missing:
+        names = {
+            code: name for (code, name) in db.query(Indicator.code, Indicator.name)
+            .filter(Indicator.code.in_(missing)).all()
+        }
+    return {
+        "available": True,
+        "value": (round(compute_completeness(values, required_codes, covered_codes) * 100.0, 1)
+                  if denominator > 0 else None),
+        "applicable": denominator > 0,
+        "filled": len(filled),
+        "counted": counted,
+        "optional_filled": max(0, counted - len(filled)),
+        "required": len(required_codes),
+        "covered_by_total": len(covered_required),
+        "denominator": denominator,
+        "manual_disabled": len(manual_ids),
+        "auto_disabled": len(disabled_ids - manual_ids),
+        "missing": [{"code": c, "name": names.get(c, c)} for c in missing],
+    }
+
+
+def _consistency_detail(db: Session, hospital_id: int, month: str) -> dict:
+    """Why one hospital-month's consistency is what it is.
+
+    The stored ``ValidationResult`` rows for the month are the exact rule
+    outcomes the stored consistency was derived from, so the weights below add
+    up to the number on the screen (severity weights from the live config, as
+    ``scoring._calc_consistency`` applies them).
+    """
+    from app.engine.quality.scoring import severity_weights
+
+    weights = severity_weights(get_config_dict(db, "quality"))
+    rows = (db.query(ValidationResult)
+            .filter(ValidationResult.hospital_id == hospital_id,
+                    ValidationResult.month == month)
+            .all())
+    total_weight = 0.0
+    failed_weight = 0.0
+    failed = []
+    by_severity: Dict[str, dict] = {}
+    for r in rows:
+        severity = (r.severity or "").strip().upper()
+        weight = float(weights.get(severity, 1.0))
+        total_weight += weight
+        bucket = by_severity.setdefault(severity or "UNKNOWN", {
+            "severity": severity or "UNKNOWN", "weight": weight,
+            "rules": 0, "failed": 0,
+        })
+        bucket["rules"] += 1
+        if r.status == "FAIL":
+            failed_weight += weight
+            bucket["failed"] += 1
+            failed.append({
+                "code": r.rule_code,
+                "name": r.rule_description,
+                "severity": severity or "UNKNOWN",
+                "weight": weight,
+                "details": r.details,
+            })
+    order = {name: i for i, name in enumerate(_SEVERITY_ORDER)}
+    severities = sorted(by_severity.values(),
+                        key=lambda b: (order.get(b["severity"], len(order)),
+                                       b["severity"]))
+    failed.sort(key=lambda f: (order.get(f["severity"], len(order)), f["code"]))
+    return {
+        "available": True,
+        "applicable": bool(rows),
+        "value": (round((1.0 - failed_weight / total_weight) * 100.0, 1)
+                  if total_weight else None),
+        "rules_total": len(rows),
+        "rules_failed": len(failed),
+        "total_weight": round(total_weight, 2),
+        "failed_weight": round(failed_weight, 2),
+        "severities": severities,
+        "failed": failed,
+    }
+
+
 def _confidence_rows(db, hospitals) -> list:
     meta = COMPONENTS["confidence"]
     quality = {(s.hospital_id, s.month): s for s in _quality_scores(db, hospitals)
@@ -221,3 +367,32 @@ def quality_component(
         "rows": rows,
         "excluded_failed": excluded_failed,
     }
+
+
+@router.get("/{component}/detail")
+def quality_component_detail(
+    component: str,
+    hospital_id: int,
+    month: str,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """The causes behind one hospital-month's completeness or consistency.
+
+    Computed on demand (one hospital-month per click) so the list payload stays
+    small: explaining every row up front would re-evaluate the whole network.
+    """
+    _meta(component)
+    if component not in ("completeness", "consistency"):
+        raise HTTPException(status_code=400,
+                            detail="An explanation is available for completeness "
+                                   "and consistency only")
+    if not MONTH_RE.match(str(month or "")):
+        raise HTTPException(status_code=400, detail="Invalid month format")
+    hospital = _scoped_hospital(db, user, hospital_id)
+    detail = (_completeness_detail(db, hospital_id, month)
+              if component == "completeness"
+              else _consistency_detail(db, hospital_id, month))
+    detail.update({"component": component, "hospital": hospital.name,
+                   "hospital_id": hospital_id, "month": month})
+    return detail

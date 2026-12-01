@@ -175,16 +175,42 @@ function _levelBadge(level) {
         + '<span data-i18n="' + esc(meta.label) + '">' + esc(meta.label) + '</span></span>';
 }
 
-function _valueCell(row) {
-    if (row.value == null) return '<span style="color:var(--text-muted);">—</span>';
-    const meta = LEVEL_META[row.level];
-    const color = meta ? meta.color : 'var(--accent-blue)';
-    const width = Math.max(0, Math.min(100, Number(row.value)));
-    return '<div style="display:flex;align-items:center;gap:0.45rem;min-width:110px;">'
-        + '<strong style="color:' + color + ';min-width:44px;">' + esc(row.value) + '%</strong>'
-        + '<div class="progress-bar" style="flex:1;height:5px;margin:0;">'
-        + '<div class="progress-bar-fill" style="width:' + width + '%;background:' + color + ';"></div>'
-        + '</div></div>';
+// Completeness and consistency can explain a row: the missing indicators and
+// the failed rules behind the number. Such a row opens a lazy detail row.
+function _explainable(key) {
+    return key === 'completeness' || key === 'consistency';
+}
+
+function _detailId(row) {
+    return String(row.hospital_id) + '|' + String(row.month);
+}
+
+function _isOpen(key, id) {
+    const st = _stateFor(key);
+    return !!(st.open && st.open[id]);
+}
+
+function _valueCell(row, key) {
+    let body;
+    if (row.value == null) {
+        body = '<span style="color:var(--text-muted);">—</span>';
+    } else {
+        const meta = LEVEL_META[row.level];
+        const color = meta ? meta.color : 'var(--accent-blue)';
+        const width = Math.max(0, Math.min(100, Number(row.value)));
+        body = '<div style="display:flex;align-items:center;gap:0.45rem;min-width:110px;">'
+            + '<strong style="color:' + color + ';min-width:44px;">' + esc(row.value) + '%</strong>'
+            + '<div class="progress-bar" style="flex:1;height:5px;margin:0;">'
+            + '<div class="progress-bar-fill" style="width:' + width + '%;background:' + color + ';"></div>'
+            + '</div></div>';
+    }
+    if (!_explainable(key) || !row.month || row.hospital_id == null) return body;
+    const id = _detailId(row);
+    return '<button type="button" data-qc-detail="' + esc(id) + '" aria-expanded="'
+        + (_isOpen(key, id) ? 'true' : 'false') + '" title="'
+        + esc(__('Show what makes this number')) + '" '
+        + 'style="display:block;width:100%;padding:0;border:0;background:none;font:inherit;'
+        + 'color:inherit;cursor:pointer;text-align:start;">' + body + '</button>';
 }
 
 function _gapCell(gap) {
@@ -217,15 +243,109 @@ function _reportLink(row) {
         + ' <span style="font-size:0.7rem;opacity:0.7;" aria-hidden="true">&#8599;</span></a>';
 }
 
-function _cell(row, col) {
+function _cell(row, col, key) {
     if (col.type === 'hospital') return _reportLink(row);
-    if (col.type === 'value') return _valueCell(row);
+    if (col.type === 'value') return _valueCell(row, key);
     if (col.type === 'level') return _levelBadge(row.level);
     if (col.type === 'gap') return _gapCell(row.gap);
     if (col.type === 'delta') return _deltaCell(row.delta);
     const v = col.get ? col.get(row) : row[col.k];
     if (v == null) return '<span style="color:var(--text-muted);">—</span>';
     return col.type === 'num' ? esc(v) + '%' : esc(v);
+}
+
+function _completenessDetailHtml(d) {
+    let html = '<div style="font-size:0.75rem;line-height:1.6;color:var(--text-secondary);">';
+    html += '<div><strong style="color:var(--text-primary);">' + esc(d.filled) + '</strong> '
+        + esc(__('of')) + ' ' + esc(d.required) + ' '
+        + esc(__('required indicators filled')) + '</div>';
+    if (d.optional_filled) {
+        html += '<div style="color:var(--text-muted);">' + esc(d.optional_filled) + ' '
+            + esc(__('optional indicator value(s) also count toward the numerator'))
+            + '</div>';
+    }
+    if (d.missing && d.missing.length) {
+        html += '<div style="margin-top:0.25rem;"><strong style="color:var(--accent-red);">'
+            + esc(d.missing.length) + ' ' + esc(__('missing required indicator(s)'))
+            + ':</strong> '
+            + d.missing.map(function(m) {
+                return '<span title="' + esc(m.name) + '">' + esc(m.code) + '</span>';
+            }).join(', ')
+            + '</div>';
+    } else {
+        html += '<div style="margin-top:0.25rem;">'
+            + esc(__('No required indicator is missing.')) + '</div>';
+    }
+    return html + '</div>';
+}
+
+function _consistencyDetailHtml(d) {
+    let html = '<div style="font-size:0.75rem;line-height:1.6;color:var(--text-secondary);">';
+    html += '<div><strong style="color:var(--text-primary);">' + esc(d.rules_failed)
+        + '</strong> ' + esc(__('of')) + ' ' + esc(d.rules_total) + ' '
+        + esc(__('rules failed')) + ' — ' + esc(__('failed weight')) + ' '
+        + '<strong style="color:var(--accent-red);">' + esc(d.failed_weight) + '</strong> '
+        + esc(__('of')) + ' ' + esc(d.total_weight) + '</div>';
+    if (d.severities && d.severities.length) {
+        html += '<div style="margin-top:0.2rem;color:var(--text-muted);">'
+            + d.severities.map(function(s) {
+                return esc(s.severity) + ': ' + esc(s.failed) + '/' + esc(s.rules);
+            }).join(' · ') + '</div>';
+    }
+    if (d.failed && d.failed.length) {
+        html += '<ul style="margin:0.35rem 0 0;padding-inline-start:1.1rem;">'
+            + d.failed.map(function(f) {
+                return '<li><strong>' + esc(f.code) + '</strong> ' + esc(f.name || '')
+                    + ' <span style="color:var(--text-muted);">(' + esc(f.severity)
+                    + ' · ' + esc(__('weight')) + ' ' + esc(f.weight) + ')</span>'
+                    + (f.details ? '<div style="color:var(--text-muted);">'
+                        + esc(f.details) + '</div>' : '')
+                    + '</li>';
+            }).join('')
+            + '</ul>';
+    }
+    return html + '</div>';
+}
+
+function _detailHtml(key, entry) {
+    if (!entry || entry.loading) {
+        return '<span style="color:var(--text-muted);font-size:0.75rem;">'
+            + '<span class="spinner"></span> ' + esc(__('Loading...')) + '</span>';
+    }
+    if (entry.error) {
+        return '<span style="color:var(--accent-red);font-size:0.75rem;">'
+            + esc(entry.error) + '</span>';
+    }
+    const d = entry.data || {};
+    if (d.available === false) {
+        return '<span style="color:var(--text-muted);font-size:0.75rem;">'
+            + esc(d.reason || __('No explanation available.')) + '</span>';
+    }
+    return key === 'completeness' ? _completenessDetailHtml(d) : _consistencyDetailHtml(d);
+}
+
+function _toggleDetail(root, key, id) {
+    const st = _stateFor(key);
+    if (!st.open) st.open = {};
+    if (st.open[id]) {
+        delete st.open[id];
+        _paint(root, key);
+        return;
+    }
+    st.open[id] = { loading: true };
+    _paint(root, key);
+    const parts = String(id).split('|');
+    apiGet('/quality-components/' + key + '/detail?hospital_id='
+        + encodeURIComponent(parts[0]) + '&month=' + encodeURIComponent(parts[1]))
+        .then(function(d) {
+            st.open[id] = { data: d };
+            _paint(root, key);
+        })
+        .catch(function(err) {
+            st.open[id] = { error: err && err.message ? err.message
+                : __('Unable to load this component') };
+            _paint(root, key);
+        });
 }
 
 function _paint(root, key) {
@@ -303,9 +423,15 @@ function _paint(root, key) {
     sorted.forEach(function(row) {
         html += '<tr style="border-bottom:1px solid var(--border-default);">';
         cols.forEach(function(col) {
-            html += '<td style="padding:0.35rem 0.4rem;">' + _cell(row, col) + '</td>';
+            html += '<td style="padding:0.35rem 0.4rem;">' + _cell(row, col, key) + '</td>';
         });
         html += '</tr>';
+        const id = _detailId(row);
+        if (st.open && st.open[id]) {
+            html += '<tr><td colspan="' + cols.length + '" style="padding:0.45rem 0.6rem 0.7rem;'
+                + 'background:var(--bg-elevated);border-bottom:1px solid var(--border-default);">'
+                + _detailHtml(key, st.open[id]) + '</td></tr>';
+        }
     });
     html += '</tbody></table></div>';
     tableEl.innerHTML = html;
@@ -401,6 +527,12 @@ function _bind(root, key) {
         _paint(root, key);
     });
     root.addEventListener('click', function(e) {
+        const trigger = e.target.closest('[data-qc-detail]');
+        if (trigger) {
+            e.preventDefault();
+            _toggleDetail(root, key, trigger.getAttribute('data-qc-detail'));
+            return;
+        }
         const th = e.target.closest('th[data-sort]');
         if (!th) return;
         const st = _stateFor(key);
