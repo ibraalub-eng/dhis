@@ -58,8 +58,13 @@ function _columns(key) {
     // Completeness, Consistency and Confidence screens: keep only the core
     // columns and add the hospital's average value across all months.
     if (key === 'completeness' || key === 'consistency' || key === 'confidence') {
+        // The average is the hospital's mean over the rows in view, so its label
+        // says which months it covers instead of always claiming "all months".
+        const filtered = _stateFor(key).month !== 'all';
         return base.concat([
-            { k: 'avg', label: 'Avg (all months)', type: 'num',
+            { k: 'avg',
+              label: filtered ? 'Avg (filtered months)' : 'Avg (all months)',
+              type: 'num',
               get: function(r) {
                 const m = (_stateFor(key).hospitalAvg || {});
                 return m[r.hospital] == null ? null : m[r.hospital];
@@ -414,10 +419,21 @@ function _paint(root, key) {
     const st = _stateFor(key);
     const data = st.data;
     if (!data) return;
-    // Per-hospital average completeness across all loaded months.
+    const series = _seriesByHospital(data);
+    const withDelta = (data.rows || []).map(function(r) {
+        const change = _deltaFor(r, series);
+        return Object.assign({}, r, {
+            delta: change ? change.value : null,
+            delta_base: change ? change.base : null,
+        });
+    });
+    const rows = _filteredRows(withDelta, st);
+    // The average follows the filters: it is the hospital's mean across the
+    // hospital-months actually in view, so the column cannot contradict the
+    // table beneath it when a month, hospital or the declining filter is on.
     const avgMap = {};
     const avgCounts = {};
-    (data.rows || []).forEach(function(r) {
+    rows.forEach(function(r) {
         if (r.value == null || !r.hospital) return;
         if (!avgMap[r.hospital]) { avgMap[r.hospital] = 0; avgCounts[r.hospital] = 0; }
         avgMap[r.hospital] += Number(r.value);
@@ -428,15 +444,6 @@ function _paint(root, key) {
     });
     st.hospitalAvg = avgMap;
     const cols = _columns(key);
-    const series = _seriesByHospital(data);
-    const withDelta = (data.rows || []).map(function(r) {
-        const change = _deltaFor(r, series);
-        return Object.assign({}, r, {
-            delta: change ? change.value : null,
-            delta_base: change ? change.base : null,
-        });
-    });
-    const rows = _filteredRows(withDelta, st);
     const sorted = _sortRows(rows, st, cols);
     const summary = _summary(rows, key);
 
