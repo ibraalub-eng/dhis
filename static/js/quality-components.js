@@ -210,6 +210,15 @@ function _valueCell(row, key) {
             + '<div class="progress-bar-fill" style="width:' + width + '%;background:' + color + ';"></div>'
             + '</div></div>';
     }
+    if (row.stale) {
+        // The stored number predates a scoring or severity-weight change; say
+        // so on the row instead of letting it look as current as its neighbour.
+        const why = row.recomputed_value != null
+            ? __('stored value differs from its rule rows under the current severity weights')
+            : __('stored under an earlier scoring configuration');
+        body += ' <span title="' + esc(why) + '" aria-label="' + esc(why)
+            + '" style="color:#e65100;font-size:0.72rem;">&#9888;</span>';
+    }
     if (!_explainable(key) || !row.month || row.hospital_id == null) return body;
     const id = _detailId(row);
     return '<button type="button" data-qc-detail="' + esc(id) + '" aria-expanded="'
@@ -302,6 +311,11 @@ function _completenessDetailHtml(d) {
 
 function _consistencyDetailHtml(d) {
     let html = '<div style="font-size:0.75rem;line-height:1.6;color:var(--text-secondary);">';
+    if (d.recomputed_value != null && d.recomputed_value !== d.stored_value) {
+        html += '<div style="color:#e65100;">' + esc(__('Under the current severity weights this month would be'))
+            + ' ' + esc(d.recomputed_value) + '% (' + esc(__('stored')) + ' '
+            + esc(d.stored_value) + '%)</div>';
+    }
     html += '<div><strong style="color:var(--text-primary);">' + esc(d.rules_failed)
         + '</strong> ' + esc(__('of')) + ' ' + esc(d.rules_total) + ' '
         + esc(__('rules failed')) + ' — ' + esc(__('failed weight')) + ' '
@@ -468,6 +482,9 @@ function _shell(root, key, data) {
     if (key !== 'completeness' && key !== 'consistency' && data.target != null) notes.push(__('Target') + ': ' + data.target + '%');
     if (data.excluded_failed) {
         notes.push(data.excluded_failed + ' ' + __('failed analysis row(s) excluded'));
+    }
+    if (data.stale_rows) {
+        notes.push(data.stale_rows + ' ' + __('row(s) computed under an earlier configuration — re-analysis pending'));
     }
     const months = (data.months || []).slice().sort().reverse();
     const hospitals = [];
