@@ -415,6 +415,73 @@ function _toggleDetail(root, key, id) {
         });
 }
 
+// ── network trend ───────────────────────────────────────────────────
+// One point per month: the average of the rows in view for that month. It
+// separates "every hospital had a bad month" from "one hospital slid for a
+// year" without introducing any new scoring.
+const _trendCharts = {};
+
+function _paintTrend(root, key, rows) {
+    const host = root.querySelector('[data-qc-trend]');
+    if (!host) return;
+    if (_trendCharts[key]) {
+        _trendCharts[key].destroy();
+        delete _trendCharts[key];
+    }
+    const byMonth = {};
+    rows.forEach(function(r) {
+        if (r.value == null || !r.month) return;
+        if (!byMonth[r.month]) byMonth[r.month] = { sum: 0, n: 0 };
+        byMonth[r.month].sum += Number(r.value);
+        byMonth[r.month].n += 1;
+    });
+    const months = Object.keys(byMonth).sort();
+    if (months.length < 2) {
+        // A single month is not a trend; an empty card would just be noise.
+        host.innerHTML = '';
+        return;
+    }
+    const values = months.map(function(m) {
+        return Math.round((byMonth[m].sum / byMonth[m].n) * 10) / 10;
+    });
+    host.innerHTML = '<div class="card" style="padding:0.5rem 0.7rem;margin-bottom:0.8rem;">'
+        + '<div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.3rem;" '
+        + 'data-i18n="' + esc(__('Network average by month')) + '">'
+        + esc(__('Network average by month')) + '</div>'
+        + '<div style="height:140px;position:relative;"><canvas data-qc-trend-canvas></canvas></div>'
+        + '</div>';
+    const canvas = host.querySelector('[data-qc-trend-canvas]');
+    if (!canvas || typeof window.Chart === 'undefined') return;
+    const label = key === 'confidence' ? 'Confidence'
+        : (key === 'compliance' ? 'Rule Compliance'
+            : (key === 'consistency' ? 'Consistency' : 'Completeness'));
+    _trendCharts[key] = new window.Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [{
+                label: __(label),
+                data: values,
+                borderColor: '#1565c0',
+                backgroundColor: 'rgba(21,101,192,0.12)',
+                borderWidth: 2,
+                pointRadius: 2,
+                tension: 0.3,
+                fill: true,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { min: 0, max: 100, ticks: { font: { size: 9 } } },
+                x: { ticks: { font: { size: 9 }, maxRotation: 0, autoSkip: true } },
+            },
+        },
+    });
+}
+
 function _paint(root, key) {
     const st = _stateFor(key);
     const data = st.data;
@@ -448,6 +515,7 @@ function _paint(root, key) {
     // What the table shows, kept for the CSV export so both agree exactly.
     _lastView[key] = { cols: cols, rows: sorted };
     const summary = _summary(rows, key);
+    _paintTrend(root, key, rows);
 
     const summaryEl = root.querySelector('[data-qc-summary]');
     if (summaryEl) {
@@ -643,6 +711,7 @@ function _shell(root, key, data) {
         + '<span data-i18n="' + esc(data.description) + '">' + esc(data.description) + '</span></div>'
         + '<div data-qc-summary style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));'
         + 'gap:0.6rem;margin-bottom:1rem;"></div>'
+        + '<div data-qc-trend></div>'
         + '<div class="card" style="padding:0.55rem 0.75rem;margin-bottom:0.8rem;">'
         + '<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">'
         + '<label for="qcMonth-' + key + '" style="font-size:0.75rem;color:var(--text-secondary);" data-i18n="Month">Month</label>'

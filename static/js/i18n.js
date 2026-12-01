@@ -52,6 +52,7 @@
             'Avg (all months)': 'المتوسط (كل الأشهر)',
             'Avg (filtered months)': 'المتوسط (الأشهر المصفّاة)',
             'Export CSV': 'تصدير CSV',
+            'Network average by month': 'متوسط الشبكة حسب الشهر',
             'Show what makes this number': 'عرض أسباب هذه القيمة',
             'required indicators filled': 'مؤشراً مطلوباً مُعبّأً',
             'missing required indicator(s)': 'مؤشر/مؤشرات مطلوبة مفقودة',
