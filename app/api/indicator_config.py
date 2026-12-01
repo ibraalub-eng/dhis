@@ -202,6 +202,13 @@ def toggle_indicator(
         _recalc_hospital_scores(db, hospital_id)
     except Exception:
         pass
+    # Refresh stored validation results so a disabled indicator stops
+    # producing stale validation errors (rules treat disabled as skipped).
+    try:
+        from app.api.rules import _schedule_latest_month_recompute
+        _schedule_latest_month_recompute()
+    except Exception:
+        pass
     return ConfigToggleOut(
         hospital_id=hospital_id,
         indicator_id=indicator_id,
@@ -324,6 +331,11 @@ def disable_never_reported_indicators(
         pass
     try:
         _recalc_all_hospital_scores(db)
+    except Exception:
+        pass
+    try:
+        from app.api.rules import _schedule_latest_month_recompute
+        _schedule_latest_month_recompute()
     except Exception:
         pass
     return {
@@ -812,6 +824,11 @@ def global_toggle_indicator(
     db.commit()
     try:
         _recalc_all_hospital_scores(db)
+    except Exception:
+        pass
+    try:
+        from app.api.rules import _schedule_latest_month_recompute
+        _schedule_latest_month_recompute()
     except Exception:
         pass
     count = len(target_ids) * len(hospitals)

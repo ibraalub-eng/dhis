@@ -77,12 +77,23 @@ def _run_confidence_for_hospital(
         display_policy = load_display_policy(db)
     if confidence_policy is None:
         confidence_policy = confidence_policy_from_snapshot(display_policy)
+
+    # Rules: manual disabled only; null counts as 0.
+    from app.engine.pipeline import get_effective_manual_disabled_ids
+    _manual_disabled_ids = get_effective_manual_disabled_ids(db, hospital_id, month)
+    _manual_disabled_codes = set()
+    if _manual_disabled_ids:
+        _rows = db.query(Indicator.id, Indicator.code).all()
+        _id_to_code = {i: c for i, c in _rows}
+        _manual_disabled_codes = {_id_to_code[d] for d in _manual_disabled_ids if d in _id_to_code}
+
     ctx = ValidationContext(
         values=values,
         hospital_name=hospital.name,
         month=month,
         all_hospital_data=all_hospital_data,
         historical_data=historical if historical else None,
+        disabled_codes=_manual_disabled_codes,
         rules=rules_policy_from_snapshot(display_policy),
     )
 

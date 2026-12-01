@@ -11,7 +11,7 @@ from app.core.deps import require_permission
 from app.database import get_db
 from app.engine.pipeline import (
     get_all_hospital_data_for_month,
-    get_disabled_indicator_ids,
+    get_effective_manual_disabled_ids,
     get_enabled_values_for_hospital_month,
     get_historical_months,
 )
@@ -377,7 +377,6 @@ def rules_impact(
     from app.engine.config_resolver import load_display_policy
     from app.engine.policy_view import rules_policy_from_snapshot
     _display_policy = load_display_policy(db)
-    _auto_disable_null = _display_policy.require_auto_disable_null()
     # A3.5: preview evaluates under the stored rule policy, never the table a
     # previous analysis happened to leave behind.
     _rules_policy = rules_policy_from_snapshot(_display_policy)
@@ -388,11 +387,11 @@ def rules_impact(
             hospital_contexts[h.id] = None
             continue
         historical = get_historical_months(db, h.id, latest_month)
-        disabled_ids = get_disabled_indicator_ids(
-            db, h.id, latest_month, auto_disable_null=_auto_disable_null)
+        # Rules: manual disabled only; null counts as 0.
+        manual_disabled_ids = get_effective_manual_disabled_ids(db, h.id, latest_month)
         disabled_codes = set()
-        if disabled_ids:
-            dis_rows = db.query(Indicator).filter(Indicator.id.in_(disabled_ids)).all()
+        if manual_disabled_ids:
+            dis_rows = db.query(Indicator).filter(Indicator.id.in_(manual_disabled_ids)).all()
             disabled_codes = {ind.code for ind in dis_rows}
         hospital_contexts[h.id] = ValidationContext(
             values=values,
@@ -549,7 +548,6 @@ def test_rule(body: dict, db: Session = Depends(get_db)):
     from app.engine.config_resolver import load_display_policy
     from app.engine.policy_view import rules_policy_from_snapshot
     _display_policy = load_display_policy(db)
-    _auto_disable_null = _display_policy.require_auto_disable_null()
     _rules_policy = rules_policy_from_snapshot(_display_policy)
     failed_count = 0
     passed_count = 0
@@ -567,11 +565,11 @@ def test_rule(body: dict, db: Session = Depends(get_db)):
             continue
 
         historical_data = get_historical_months(db, hosp.id, month)
-        disabled_ids = get_disabled_indicator_ids(
-            db, hosp.id, month, auto_disable_null=_auto_disable_null)
+        # Rules: manual disabled only; null counts as 0.
+        manual_disabled_ids = get_effective_manual_disabled_ids(db, hosp.id, month)
         disabled_codes = set()
-        if disabled_ids:
-            ind_rows = db.query(Indicator).filter(Indicator.id.in_(disabled_ids)).all()
+        if manual_disabled_ids:
+            ind_rows = db.query(Indicator).filter(Indicator.id.in_(manual_disabled_ids)).all()
             disabled_codes = {ind.code for ind in ind_rows}
 
         ctx = ValidationContext(

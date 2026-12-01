@@ -24,6 +24,7 @@ from app.engine.quality import (
     ValidationContext,
     calculate_quality_score,
     get_covered_child_codes,
+    compute_covered_codes,
     run_all_rules,
     run_rules_from_db,
     # A3.5: rule settings travel as a resolved RulesPolicy, not a global.
@@ -723,13 +724,24 @@ def _compute_full_analysis(session: Session, hospital_id: int, month: str,
         ind_rows = session.query(Indicator).filter(Indicator.id.in_(disabled_ids)).all()
         disabled_codes = {ind.code for ind in ind_rows}
 
+    # Rules: a manually disabled indicator is excluded; a null/unreported one
+    # counts as 0. Auto-disabled nulls must NOT be treated as disabled here,
+    # otherwise a blank cell is dropped instead of being read as zero.
+    manual_disabled_ids = get_effective_manual_disabled_ids(session, hospital_id, month)
+    manual_disabled_codes = set()
+    if manual_disabled_ids:
+        manual_disabled_codes = {
+            code for (code,) in session.query(Indicator.code)
+            .filter(Indicator.id.in_(manual_disabled_ids)).all()
+        }
+
     ctx = ValidationContext(
         values=values,
         hospital_name=hospital.name,
         month=month,
         all_hospital_data=all_hospital_data,
         historical_data=historical if historical else {},
-        disabled_codes=disabled_codes,
+        disabled_codes=manual_disabled_codes,
         rules=rules_policy,
     )
 
@@ -863,7 +875,8 @@ def _compute_full_analysis(session: Session, hospital_id: int, month: str,
         }
     from app.config_utils import get_config_dict
     quality_config = get_config_dict(session, "quality")
-    covered_codes = get_covered_child_codes(ctx, session)
+    covered_codes = compute_covered_codes(values, disabled_codes, session,
+                                          rules=rules_policy)
 
     # The outlier penalty answers "what share of the REQUIRED assessment units
     # were flagged?", not "what share of the rows we happened to evaluate?"
@@ -1365,13 +1378,22 @@ def revalidate_hospital_months(session: Session, hospital_id: int, months=None,
                 .filter(Indicator.id.in_(disabled_ids)).all()
             }
 
+        # Rules: manual disabled excluded; null counts as 0 (see main analysis).
+        manual_disabled_ids = get_effective_manual_disabled_ids(session, hospital_id, month)
+        manual_disabled_codes = set()
+        if manual_disabled_ids:
+            manual_disabled_codes = {
+                code for (code,) in session.query(Indicator.code)
+                .filter(Indicator.id.in_(manual_disabled_ids)).all()
+            }
+
         ctx = ValidationContext(
             values=values,
             hospital_name=hospital.name,
             month=month,
             all_hospital_data=all_hospital_data,
             historical_data=historical or {},
-            disabled_codes=disabled_codes,
+            disabled_codes=manual_disabled_codes,
         rules=rules_policy,
         )
         rule_results = run_rules_from_db(session, ctx)
@@ -1392,7 +1414,8 @@ def revalidate_hospital_months(session: Session, hospital_id: int, months=None,
                 if iid not in (disabled_ids or set())
                 and code not in SYNTHETIC_INDICATOR_CODES
             }
-        covered_codes = get_covered_child_codes(ctx, session)
+        covered_codes = compute_covered_codes(values, disabled_codes, session,
+                                              rules=rules_policy)
 
         # The outlier component keeps whatever the last full analysis stored:
         # layered rows when they exist, classic anomaly rows otherwise (the

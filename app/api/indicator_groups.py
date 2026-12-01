@@ -223,6 +223,11 @@ def _recalc_scores(db: Session, hospital_ids: Optional[List[int]] = None):
             _recalc_all_hospital_scores(db)
     except Exception:
         pass
+    try:
+        from app.api.rules import _schedule_latest_month_recompute
+        _schedule_latest_month_recompute()
+    except Exception:
+        pass
 
 
 # ── CRUD ────────────────────────────────────────────────────────────────────
