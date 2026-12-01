@@ -444,10 +444,25 @@ function _paintTrend(root, key, rows) {
     const values = months.map(function(m) {
         return Math.round((byMonth[m].sum / byMonth[m].n) * 10) / 10;
     });
+    // Zoom the Y axis to the data. A fixed 0-100 axis makes a 92%→88% slide look
+    // like a flat line, which is exactly the change a reviewer needs to see.
+    // The window is padded around the data, kept at least 10 points wide so
+    // rounding noise is not blown up, and never leaves 0-100.
+    const lo = Math.min.apply(null, values);
+    const hi = Math.max.apply(null, values);
+    const pad = Math.max((hi - lo) * 0.25, 0.5);
+    let yMin = Math.max(0, Math.floor(lo - pad));
+    let yMax = Math.min(100, Math.ceil(hi + pad));
+    if (yMax - yMin < 10) {
+        const mid = (yMin + yMax) / 2;
+        yMin = Math.max(0, Math.round(mid - 5));
+        yMax = Math.min(100, yMin + 10);
+    }
     host.innerHTML = '<div class="card" style="padding:0.5rem 0.7rem;margin-bottom:0.8rem;">'
         + '<div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.3rem;" '
         + 'data-i18n="' + esc(__('Network average by month')) + '">'
-        + esc(__('Network average by month')) + '</div>'
+        + esc(__('Network average by month')) + ' <span style="color:var(--text-muted);">'
+        + esc(__('axis')) + ' ' + esc(yMin) + '–' + esc(yMax) + '%</span></div>'
         + '<div style="height:140px;position:relative;"><canvas data-qc-trend-canvas></canvas></div>'
         + '</div>';
     const canvas = host.querySelector('[data-qc-trend-canvas]');
@@ -475,7 +490,7 @@ function _paintTrend(root, key, rows) {
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                y: { min: 0, max: 100, ticks: { font: { size: 9 } } },
+                y: { min: yMin, max: yMax, ticks: { font: { size: 9 } } },
                 x: { ticks: { font: { size: 9 }, maxRotation: 0, autoSkip: true } },
             },
         },
