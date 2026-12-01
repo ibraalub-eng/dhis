@@ -271,10 +271,13 @@ function _paint(root, key) {
         const avgText = summary.average == null ? '—' : summary.average + '%';
         const goodLabel = isConfidence ? 'High confidence' : 'On target';
         const badLabel = isConfidence ? 'Low confidence' : 'Below target';
+        // Consistency shows no target-based figures: only the average, how many
+        // hospital-months were loaded and how many hospitals they cover.
+        const noTargetCards = key === 'consistency';
         summaryEl.innerHTML =
             _card(avgText, 'Average')
-            + _card(summary.good, goodLabel, '#2e7d32')
-            + _card(summary.bad, badLabel, '#c62828')
+            + (noTargetCards ? '' : _card(summary.good, goodLabel, '#2e7d32'))
+            + (noTargetCards ? '' : _card(summary.bad, badLabel, '#c62828'))
             + _card(summary.count, 'Hospital-months')
             + _card(summary.hospitals, 'Hospitals');
     }
