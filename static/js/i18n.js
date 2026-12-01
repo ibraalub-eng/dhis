@@ -51,6 +51,7 @@
             'failed analysis row(s) excluded': 'صفوف تحليل فاشلة مستبعدة',
             'Avg (all months)': 'المتوسط (كل الأشهر)',
             'Avg (filtered months)': 'المتوسط (الأشهر المصفّاة)',
+            'Export CSV': 'تصدير CSV',
             'Show what makes this number': 'عرض أسباب هذه القيمة',
             'required indicators filled': 'مؤشراً مطلوباً مُعبّأً',
             'missing required indicator(s)': 'مؤشر/مؤشرات مطلوبة مفقودة',

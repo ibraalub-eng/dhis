@@ -445,6 +445,8 @@ function _paint(root, key) {
     st.hospitalAvg = avgMap;
     const cols = _columns(key);
     const sorted = _sortRows(rows, st, cols);
+    // What the table shows, kept for the CSV export so both agree exactly.
+    _lastView[key] = { cols: cols, rows: sorted };
     const summary = _summary(rows, key);
 
     const summaryEl = root.querySelector('[data-qc-summary]');
@@ -511,6 +513,103 @@ function _paint(root, key) {
     if (typeof window.applyLang === 'function') window.applyLang();
 }
 
+// ── shareable filters ────────────────────────────────────────────────
+// The screen's filters live in the URL under ``qc_*`` keys: the shell already
+// routes on ?screen=, so a namespaced prefix keeps an investigation link
+// ("consistency, this hospital, declining only") intact without colliding with
+// the boot parameters main.js reads.
+const URL_KEYS = {
+    month: 'qc_month',
+    hospital: 'qc_hospital',
+    declining: 'qc_declining',
+    query: 'qc_q',
+};
+
+function _readUrlFilters(key, data) {
+    const st = _stateFor(key);
+    let params;
+    try {
+        params = new URLSearchParams(window.location.search || '');
+    } catch (e) {
+        return;
+    }
+    const month = params.get(URL_KEYS.month);
+    const hospital = params.get(URL_KEYS.hospital);
+    const query = params.get(URL_KEYS.query);
+    const declining = params.get(URL_KEYS.declining);
+    st.month = (month && (data.months || []).indexOf(month) !== -1) ? month : 'all';
+    // Only accept a hospital this payload actually lists: a link from another
+    // user's scope must not leave the select blank.
+    const known = {};
+    (data.rows || []).forEach(function(r) { if (r.hospital) known[r.hospital] = true; });
+    st.hospital = (hospital && known[hospital]) ? hospital : 'all';
+    st.declining = declining === '1' || declining === 'true';
+    st.query = query || '';
+}
+
+function _writeUrlFilters(key) {
+    const st = _stateFor(key);
+    try {
+        const url = new URL(window.location.href);
+        const setOrDrop = function(param, value, empty) {
+            if (value && value !== empty) url.searchParams.set(param, value);
+            else url.searchParams.delete(param);
+        };
+        setOrDrop(URL_KEYS.month, st.month, 'all');
+        setOrDrop(URL_KEYS.hospital, st.hospital, 'all');
+        setOrDrop(URL_KEYS.query, String(st.query || '').trim(), '');
+        if (st.declining) url.searchParams.set(URL_KEYS.declining, '1');
+        else url.searchParams.delete(URL_KEYS.declining);
+        window.history.replaceState({}, '', url.toString());
+    } catch (e) { /* history unavailable — filters still work in-page */ }
+}
+
+// ── CSV export ──────────────────────────────────────────────────────
+// Exports the rows the table is showing (same filters, same order) rather than
+// the whole payload, so what lands in Excel is what the reviewer just looked at.
+const _lastView = {};
+
+function _csvCell(value) {
+    const s = value == null ? '' : String(value);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function _csvFor(key) {
+    const view = _lastView[key];
+    if (!view) return null;
+    const header = view.cols.map(function(c) { return _csvCell(c.label); }).join(',');
+    const lines = view.rows.map(function(r) {
+        return view.cols.map(function(c) {
+            if (c.type === 'hospital') return _csvCell(r.hospital);
+            if (c.type === 'value') {
+                if (r.applicable === false) return _csvCell('N/A');
+                return _csvCell(r.value == null ? '' : r.value);
+            }
+            if (c.type === 'delta') return _csvCell(r.delta == null ? '' : r.delta);
+            if (c.type === 'level') return _csvCell((LEVEL_META[r.level] || {}).label || '');
+            if (c.type === 'gap') return _csvCell(r.gap == null ? '' : r.gap);
+            const v = c.get ? c.get(r) : r[c.k];
+            return _csvCell(v == null ? '' : v);
+        }).join(',');
+    });
+    return [header].concat(lines).join('\r\n');
+}
+
+function _downloadCsv(key) {
+    const csv = _csvFor(key);
+    if (csv == null) return;
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = 'quality-' + key + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+}
+
 function _shell(root, key, data) {
     const st = _stateFor(key);
     const isConfidence = key === 'confidence';
@@ -564,7 +663,11 @@ function _shell(root, key, data) {
         + 'placeholder="' + esc(__('Search hospital')) + '" aria-label="' + esc(__('Search hospital'))
         + '" style="font-size:0.78rem;padding:0.25rem 0.5rem;min-width:180px;border:1px solid var(--border-default);'
         + 'border-radius:4px;background:var(--bg-elevated);color:var(--text-primary);">'
-        + '<span style="margin-inline-start:auto;font-size:0.72rem;color:var(--text-muted);" data-qc-count></span>'
+        + '<button type="button" data-qc-export style="margin-inline-start:auto;font-size:0.75rem;'
+        + 'padding:0.22rem 0.6rem;border:1px solid var(--border-default);border-radius:4px;'
+        + 'background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;">'
+        + esc(__('Export CSV')) + '</button>'
+        + '<span style="font-size:0.72rem;color:var(--text-muted);" data-qc-count></span>'
         + '</div></div>'
         + '<div data-qc-table></div>'
         + '<div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.5rem;" data-i18n="'
@@ -576,9 +679,17 @@ function _shell(root, key, data) {
             ? 'Confidence is a separate reliability score, not a weighted part of the Quality Score.'
             : 'Values are the stored Quality Score components; completeness is recalculated at read time.')
         + '</div>';
-    st.month = 'all';
-    st.hospital = 'all';
-    st.declining = false;
+    // Restore this screen's own filters from the URL (or the defaults) and
+    // reflect them back into the controls the shell just rendered.
+    _readUrlFilters(key, data);
+    const monthSel = root.querySelector('[data-qc-filter="month"]');
+    if (monthSel) monthSel.value = st.month;
+    const hospitalSel = root.querySelector('[data-qc-filter="hospital"]');
+    if (hospitalSel) hospitalSel.value = st.hospital;
+    const decliningBox = root.querySelector('[data-qc-filter="declining"]');
+    if (decliningBox) decliningBox.checked = st.declining;
+    const searchBox = root.querySelector('[data-qc-filter="search"]');
+    if (searchBox) searchBox.value = st.query;
     _paint(root, key);
 }
 
@@ -595,14 +706,21 @@ function _bind(root, key) {
         } else {
             return;
         }
+        _writeUrlFilters(key);
         _paint(root, key);
     });
     root.addEventListener('input', function(e) {
         if (!e.target.matches('[data-qc-filter="search"]')) return;
         _stateFor(key).query = e.target.value;
+        _writeUrlFilters(key);
         _paint(root, key);
     });
     root.addEventListener('click', function(e) {
+        if (e.target.closest('[data-qc-export]')) {
+            e.preventDefault();
+            _downloadCsv(key);
+            return;
+        }
         const trigger = e.target.closest('[data-qc-detail]');
         if (trigger) {
             e.preventDefault();
