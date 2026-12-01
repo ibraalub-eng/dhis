@@ -363,19 +363,28 @@ def get_required_indicator_codes(session, hospital_id, month, *,
     }
 
 
-def compute_hospital_completeness(session, hospital_id, month, *,
-                                  auto_disable_null: bool, rules=None):
-    """Rev-2 completeness for one hospital/month (0-100), via the single
-    DB-free compute_completeness core — so the stored QualityScore rows, the
-    dashboard KPI-card recalc and the indicator-config recalc cannot drift:
+def compute_hospital_completeness_parts(session, hospital_id, month, *,
+                                        auto_disable_null: bool, rules=None):
+    """Rev-2 completeness for one hospital/month (0-100) PLUS its counts.
+
+    The single composition point: ``compute_hospital_completeness`` (scoring,
+    dashboard KPI recalc, indicator-config recalc) and the component screen's
+    explanation both read it, so a shown percentage and its breakdown cannot
+    describe different calculations.
 
       numerator   = enabled non-null values (Optional fills included; capped)
       denominator = required indicators minus covered-by-total (required only)
+
+    ``value`` is None when the denominator is empty — nothing was required, so
+    the month is N/A. ``compute_hospital_completeness`` keeps returning 0.0 for
+    that case so stored scores and historical comparability do not move; only
+    the explanation screens treat it as not-applicable.
     """
     from app.engine.quality import compute_completeness, compute_covered_codes
     values = get_enabled_values_for_hospital_month(session, hospital_id, month)
-    disabled_ids = get_disabled_indicator_ids(session, hospital_id, month,
-                                                             auto_disable_null=auto_disable_null)
+    disabled_ids = set(get_disabled_indicator_ids(session, hospital_id, month,
+                                                  auto_disable_null=auto_disable_null))
+    manual_ids = set(get_effective_manual_disabled_ids(session, hospital_id, month))
     disabled_codes = {
         code for (code,) in session.query(Indicator.code)
         .filter(Indicator.id.in_(disabled_ids)).all()
@@ -384,7 +393,42 @@ def compute_hospital_completeness(session, hospital_id, month, *,
                                           rules=rules)
     required_codes = get_required_indicator_codes(session, hospital_id, month,
                                                              auto_disable_null=auto_disable_null)
-    return compute_completeness(values, required_codes, covered_codes) * 100.0
+    filled_required = sorted(c for c in required_codes if values.get(c) is not None)
+    # The numerator counts every enabled non-null value, optional fills
+    # included, so it can exceed the required ones; both travel together.
+    counted = sum(1 for v in values.values() if v is not None)
+    covered_required = sorted(set(required_codes) & set(covered_codes))
+    denominator = len(required_codes) - len(covered_required)
+    return {
+        "value": (compute_completeness(values, required_codes, covered_codes) * 100.0
+                  if denominator > 0 else None),
+        "applicable": denominator > 0,
+        "filled": len(filled_required),
+        "counted": counted,
+        "optional_filled": max(0, counted - len(filled_required)),
+        "required": len(required_codes),
+        "covered_by_total": len(covered_required),
+        "denominator": denominator,
+        "manual_disabled": len(manual_ids),
+        "auto_disabled": len(disabled_ids - manual_ids),
+        "missing": sorted(set(required_codes) - set(filled_required)
+                          - set(covered_required)),
+    }
+
+
+def compute_hospital_completeness(session, hospital_id, month, *,
+                                  auto_disable_null: bool, rules=None):
+    """Rev-2 completeness for one hospital/month (0-100), via the single
+    DB-free compute_completeness core — so the stored QualityScore rows, the
+    dashboard KPI-card recalc and the indicator-config recalc cannot drift.
+
+    An empty denominator stays 0.0 here (the scoring contract); read the parts
+    helper when "nothing was required" must read as N/A instead.
+    """
+    parts = compute_hospital_completeness_parts(
+        session, hospital_id, month,
+        auto_disable_null=auto_disable_null, rules=rules)
+    return 0.0 if parts["value"] is None else parts["value"]
 
 
 def get_disabled_indicator_ids(session, hospital_id, month, *,

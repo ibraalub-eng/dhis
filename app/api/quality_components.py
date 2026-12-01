@@ -103,8 +103,8 @@ def _confidence_level(conf: Optional[ConfidenceScore]) -> Optional[str]:
     return level if level in _CONFIDENCE_LEVELS else None
 
 
-def _row(hospital_id, hospital, month, value, meta, score, conf) -> dict:
-    return {
+def _row(hospital_id, hospital, month, value, meta, score, conf, extra=None) -> dict:
+    row = {
         "hospital_id": hospital_id,
         "hospital": hospital,
         "month": month,
@@ -127,6 +127,9 @@ def _row(hospital_id, hospital, month, value, meta, score, conf) -> dict:
         "low_count": conf.low_count if conf is not None else None,
         "critical_count": conf.critical_count if conf is not None else None,
     }
+    if extra:
+        row.update(extra)
+    return row
 
 
 def _weight(db: Session, weight_key: Optional[str]) -> Optional[float]:
@@ -158,23 +161,56 @@ def _quality_rows(db, hospitals, component) -> tuple:
     stored = _quality_scores(db, hospitals)
     rows = [s for s in stored if not is_fallback_quality_row(s)]
     excluded_failed = len(stored) - len(rows)
-    completeness_values = None
+    parts_by_row = None
     if component == "completeness":
         # Same read-time recalculation the dashboard uses, so the two screens
         # report one completeness number (stored rows go stale when the
-        # completeness denominator changes).
-        from app.api.dashboard import _recalc_completeness
-        completeness_values = _recalc_completeness(db, rows)
+        # completeness denominator changes). The parts also carry the counts
+        # behind it, including "nothing was required" → N/A.
+        parts_by_row = _completeness_parts(db, rows)
     conf_map = {(c.hospital_id, c.month): c for c in _confidence_scores(db, hospitals)}
     out = []
     for i, s in enumerate(rows):
-        value = (completeness_values[i] if completeness_values is not None
-                 else getattr(s, meta["field"], None))
-        if value is None:
+        extra = None
+        if parts_by_row is not None:
+            parts = parts_by_row[i]
+            value = parts["value"]
+            extra = {k: parts[k] for k in (
+                "applicable", "filled", "counted", "optional_filled",
+                "required", "covered_by_total", "denominator",
+                "manual_disabled", "auto_disabled")}
+        else:
+            value = getattr(s, meta["field"], None)
+        if value is None and extra is None:
             continue
         out.append(_row(s.hospital_id, hospitals.get(s.hospital_id, "Unknown"),
-                        s.month, value, meta, s, conf_map.get((s.hospital_id, s.month))))
+                        s.month, value, meta, s,
+                        conf_map.get((s.hospital_id, s.month)), extra))
     return out, excluded_failed
+
+
+def _completeness_parts(db, rows) -> list:
+    """Completeness + its counts for every stored row, or stored values.
+
+    Falls back to the stored number when the indicator/config tables cannot be
+    read, exactly as the dashboard recalc does.
+    """
+    from app.engine.config_resolver import load_display_policy
+    from app.engine.pipeline import compute_hospital_completeness_parts
+
+    auto_disable_null = load_display_policy(db).auto_disable_null
+    if auto_disable_null is None:
+        return [{"value": float(s.completeness or 0), "applicable": True}
+                for s in rows]
+    out = []
+    for s in rows:
+        try:
+            out.append(compute_hospital_completeness_parts(
+                db, s.hospital_id, s.month,
+                auto_disable_null=auto_disable_null))
+        except Exception:
+            out.append({"value": float(s.completeness or 0), "applicable": True})
+    return out
 
 
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -207,13 +243,7 @@ def _completeness_detail(db: Session, hospital_id: int, month: str) -> dict:
     different calculation from the number above it.
     """
     from app.engine.config_resolver import load_display_policy
-    from app.engine.pipeline import (
-        get_disabled_indicator_ids,
-        get_effective_manual_disabled_ids,
-        get_enabled_values_for_hospital_month,
-        get_required_indicator_codes,
-    )
-    from app.engine.quality import compute_completeness, compute_covered_codes
+    from app.engine.pipeline import compute_hospital_completeness_parts
 
     auto_disable_null = load_display_policy(db).auto_disable_null
     if auto_disable_null is None:
@@ -222,47 +252,20 @@ def _completeness_detail(db: Session, hospital_id: int, month: str) -> dict:
         return {"available": False,
                 "reason": "The display policy could not be resolved."}
 
-    values = get_enabled_values_for_hospital_month(db, hospital_id, month)
-    manual_ids = set(get_effective_manual_disabled_ids(db, hospital_id, month))
-    disabled_ids = set(get_disabled_indicator_ids(
-        db, hospital_id, month, auto_disable_null=auto_disable_null))
-    disabled_codes = {
-        code for (code,) in db.query(Indicator.code)
-        .filter(Indicator.id.in_(disabled_ids)).all()
-    } if disabled_ids else set()
-    covered_codes = compute_covered_codes(values, disabled_codes, db)
-    required_codes = get_required_indicator_codes(
+    parts = compute_hospital_completeness_parts(
         db, hospital_id, month, auto_disable_null=auto_disable_null)
-
-    filled = sorted(c for c in required_codes if values.get(c) is not None)
-    # The score's numerator is every enabled non-null value (Optional fills
-    # included, capped by compute_completeness), which can exceed the required
-    # ones. Both numbers travel so the explanation never claims 32/33 = 100%.
-    counted = sum(1 for v in values.values() if v is not None)
-    covered_required = sorted(set(required_codes) & set(covered_codes))
-    missing = sorted(set(required_codes) - set(filled) - set(covered_required))
-    denominator = len(required_codes) - len(covered_required)
+    missing = parts.pop("missing")
     names = {}
     if missing:
         names = {
             code: name for (code, name) in db.query(Indicator.code, Indicator.name)
             .filter(Indicator.code.in_(missing)).all()
         }
-    return {
-        "available": True,
-        "value": (round(compute_completeness(values, required_codes, covered_codes) * 100.0, 1)
-                  if denominator > 0 else None),
-        "applicable": denominator > 0,
-        "filled": len(filled),
-        "counted": counted,
-        "optional_filled": max(0, counted - len(filled)),
-        "required": len(required_codes),
-        "covered_by_total": len(covered_required),
-        "denominator": denominator,
-        "manual_disabled": len(manual_ids),
-        "auto_disabled": len(disabled_ids - manual_ids),
-        "missing": [{"code": c, "name": names.get(c, c)} for c in missing],
-    }
+    parts["missing"] = [{"code": c, "name": names.get(c, c)} for c in missing]
+    if parts["value"] is not None:
+        parts["value"] = round(parts["value"], 1)
+    parts["available"] = True
+    return parts
 
 
 def _consistency_detail(db: Session, hospital_id: int, month: str) -> dict:

@@ -192,7 +192,13 @@ function _isOpen(key, id) {
 
 function _valueCell(row, key) {
     let body;
-    if (row.value == null) {
+    if (row.applicable === false) {
+        // An empty denominator is "nothing was required", not 0%: saying 0%
+        // would report a complete failure for a month with no applicable
+        // indicator, and would drag the averages down with it.
+        body = '<span style="color:var(--text-muted);" title="'
+            + esc(__('No required indicator applies to this month')) + '">N/A</span>';
+    } else if (row.value == null) {
         body = '<span style="color:var(--text-muted);">—</span>';
     } else {
         const meta = LEVEL_META[row.level];
@@ -256,6 +262,10 @@ function _cell(row, col, key) {
 
 function _completenessDetailHtml(d) {
     let html = '<div style="font-size:0.75rem;line-height:1.6;color:var(--text-secondary);">';
+    if (d.applicable === false) {
+        html += '<div style="color:var(--text-muted);">'
+            + esc(__('N/A — no required indicator applies to this month')) + '</div>';
+    }
     html += '<div><strong style="color:var(--text-primary);">' + esc(d.filled) + '</strong> '
         + esc(__('of')) + ' ' + esc(d.required) + ' '
         + esc(__('required indicators filled')) + '</div>';
@@ -275,6 +285,17 @@ function _completenessDetailHtml(d) {
     } else {
         html += '<div style="margin-top:0.25rem;">'
             + esc(__('No required indicator is missing.')) + '</div>';
+    }
+    if (d.denominator != null) {
+        // The denominator, spelled out: required − covered-by-total, beside the
+        // disabled counts that kept indicators out of it.
+        html += '<div style="margin-top:0.2rem;color:var(--text-muted);">'
+            + esc(__('Denominator')) + ': ' + esc(d.denominator)
+            + ' = ' + esc(d.required) + ' ' + esc(__('required'))
+            + ' − ' + esc(d.covered_by_total) + ' ' + esc(__('covered by a total'))
+            + ' · ' + esc(d.manual_disabled) + ' ' + esc(__('disabled manually'))
+            + ' · ' + esc(d.auto_disabled) + ' ' + esc(__('auto-disabled (never reported)'))
+            + '</div>';
     }
     return html + '</div>';
 }
