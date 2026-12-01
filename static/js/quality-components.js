@@ -55,20 +55,9 @@ function _columns(key) {
         { k: 'value', label: key === 'confidence' ? 'Confidence' : 'Value', type: 'value' },
         { k: 'delta', label: 'Change vs previous month', type: 'delta' },
     ];
-    if (key === 'confidence') {
-        return base.concat([
-            { k: 'level', label: 'Level', type: 'level' },
-            { k: 'assessed', label: 'Assessments', type: 'count',
-              get: function(r) { return r.indicator_count; } },
-            { k: 'low_assessed', label: 'Low confidence', type: 'count',
-              get: function(r) { return (r.low_count == null && r.critical_count == null)
-                  ? null : (r.low_count || 0) + (r.critical_count || 0); } },
-            { k: 'overall_score', label: 'Overall score', type: 'num' },
-        ]);
-    }
-    // Completeness and Consistency screens: keep only the core columns and add
-    // the hospital's average value across all months.
-    if (key === 'completeness' || key === 'consistency') {
+    // Completeness, Consistency and Confidence screens: keep only the core
+    // columns and add the hospital's average value across all months.
+    if (key === 'completeness' || key === 'consistency' || key === 'confidence') {
         return base.concat([
             { k: 'avg', label: 'Avg (all months)', type: 'num',
               get: function(r) {
@@ -264,21 +253,21 @@ function _paint(root, key) {
     const rows = _filteredRows(withDelta, st);
     const sorted = _sortRows(rows, st, cols);
     const summary = _summary(rows, key);
-    const isConfidence = key === 'confidence';
 
     const summaryEl = root.querySelector('[data-qc-summary]');
     if (summaryEl) {
         const avgText = summary.average == null ? '—' : summary.average + '%';
-        const goodLabel = isConfidence ? 'High confidence' : 'On target';
-        const badLabel = isConfidence ? 'Low confidence' : 'Below target';
-        // Completeness and Consistency show no target-based figures: only the
-        // average, how many hospital-months were loaded and how many hospitals
-        // they cover.
-        const noTargetCards = key === 'completeness' || key === 'consistency';
+        // Completeness, Consistency and Confidence carry no graded cards (no
+        // target bands, no confidence levels): only the average, how many
+        // hospital-months were loaded and how many hospitals they cover.
+        const simpleCards = (key === 'completeness' || key === 'consistency'
+            || key === 'confidence');
+        const goodLabel = 'On target';
+        const badLabel = 'Below target';
         summaryEl.innerHTML =
             _card(avgText, 'Average')
-            + (noTargetCards ? '' : _card(summary.good, goodLabel, '#2e7d32'))
-            + (noTargetCards ? '' : _card(summary.bad, badLabel, '#c62828'))
+            + (simpleCards ? '' : _card(summary.good, goodLabel, '#2e7d32'))
+            + (simpleCards ? '' : _card(summary.bad, badLabel, '#c62828'))
             + _card(summary.count, 'Hospital-months')
             + _card(summary.hospitals, 'Hospitals');
     }
