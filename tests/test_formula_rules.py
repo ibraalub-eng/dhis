@@ -326,3 +326,34 @@ def test_ref_codes_include_both_sides():
         "formula", {"formula": _USER_LHS, "rhs": _USER_RHS, "op": "="}
     )
     assert sorted(codes) == sorted(["6", "7", "2", "6.e", "6.d"])
+
+# ── disabled vs null ────────────────────────────────────────────────
+
+def test_eval_formula_refuses_a_disabled_indicator():
+    assert _eval_formula("{6} + {9}", {"6": 3}, {"9"}) is None
+
+
+def test_formula_rule_passes_when_a_referenced_indicator_is_disabled():
+    # 6.e is disabled, so the expression is not evaluated (it would otherwise
+    # be read as 0 and FAIL against a reported target).
+    rule = make_rule("({6.e} * 2) - {7}", "6")
+    ctx = _make_ctx({"6": 11, "7": 1}, disabled_codes={"6.e"})
+    result = dispatch_rule(rule, ctx)
+    assert result.status == RuleStatus.PASS
+    assert "disabled" in result.details.lower()
+
+
+def test_formula_rule_passes_when_the_target_is_disabled():
+    rule = make_rule("({6.e} * 2) - {7}", "6")
+    ctx = _make_ctx({"6.e": 6, "7": 1}, disabled_codes={"6"})
+    result = dispatch_rule(rule, ctx)
+    assert result.status == RuleStatus.PASS
+    assert "disabled" in result.details.lower()
+
+
+def test_formula_rule_passes_when_one_side_of_a_two_sided_rule_is_disabled():
+    ctx = _make_ctx({k: v for k, v in _USER_VALUES.items() if k != "6.e"},
+                    disabled_codes={"6.e"})
+    result = dispatch_rule(_make_two_sided_rule(), ctx)
+    assert result.status == RuleStatus.PASS
+    assert "disabled" in result.details.lower()

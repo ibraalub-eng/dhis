@@ -261,3 +261,24 @@ def test_migration_leaves_a_rule_without_codes_alone(db_session):
 
     assert migrate_rules(db_session, apply=True) == []
     assert row.expression_type == "neg_check"
+
+
+def test_value_checks_skip_disabled_indicators():
+    # A rule whose only indicator is disabled is suppressed entirely.
+    only_disabled = ValidationContext(values={}, hospital_name="Test Hospital",
+                                      month="2026-04", disabled_codes={"2"})
+    assert dispatch_rule(_rule("missing", {"code": "2"}), only_disabled) is None
+
+    # Beside an enabled code, the disabled one is dropped instead of being
+    # reported as missing (it is excluded, not unreported).
+    partial = ValidationContext(values={"2": 5}, hospital_name="Test Hospital",
+                                month="2026-04", disabled_codes={"3"})
+    result = dispatch_rule(_rule("missing", {"codes": ["2", "3"]}), partial)
+    assert result.status == PASS
+
+    # A stored value of a disabled indicator is not checked either.
+    decimal = ValidationContext(values={"2": 5, "3": 2.5},
+                                hospital_name="Test Hospital", month="2026-04",
+                                disabled_codes={"3"})
+    assert dispatch_rule(_rule("decimal_check", {"codes": ["2", "3"]}),
+                         decimal).status == PASS

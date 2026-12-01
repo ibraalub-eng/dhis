@@ -489,3 +489,62 @@ def test_migrate_compare_keeps_rules_whose_params_cannot_convert(db_session):
     assert [item for item in collect(db_session) if item.code == "R_MIG_BAD"] == []
     untouched = db_session.query(Rule).filter(Rule.code == "R_MIG_BAD").one()
     assert untouched.expression_type == "ge"
+
+
+# ── disabled vs null ────────────────────────────────────────────────
+# A null (unreported) indicator is missing data and counts as zero. A disabled
+# indicator is a deliberate exclusion, so it is dropped from its side instead
+# of being read as zero; a side left with only disabled indicators is not
+# evaluable and the rule PASSes.
+
+def _ctx_disabled(values, disabled):
+    return ValidationContext(
+        values=values,
+        hospital_name="Test Hospital",
+        month="2026-04",
+        disabled_codes=set(disabled),
+    )
+
+
+_COMPARE_PARAMS = {
+    "left": {"codes": ["2"], "agg": "single"},
+    "right": {"codes": ["6.d", "6.e"], "agg": "sum"},
+    "op": "=",
+}
+
+
+def test_a_null_operand_still_counts_as_zero():
+    result = dispatch_rule(_rule("compare", _COMPARE_PARAMS),
+                           _ctx({"2": 5, "6.d": 2}))
+    assert result.status == FAIL
+    assert "Right=2" in result.details
+
+
+def test_a_disabled_operand_is_dropped_instead_of_read_as_zero():
+    # Same values, but 6.e is disabled: the right side is only 6.d (2), not 0.
+    result = dispatch_rule(_rule("compare", _COMPARE_PARAMS),
+                           _ctx_disabled({"2": 5, "6.d": 2}, {"6.e"}))
+    assert result.status == FAIL
+    assert "Right=2" in result.details
+
+
+def test_a_side_whose_indicators_are_all_disabled_passes():
+    # Without the exclusion the right side would read 0 and FAIL against 2=5.
+    result = dispatch_rule(_rule("compare", _COMPARE_PARAMS),
+                           _ctx_disabled({"2": 5}, {"6.d", "6.e"}))
+    assert result.status == PASS
+    assert "disabled" in result.details.lower()
+
+
+def test_a_disabled_side_passes_even_when_a_value_is_stored():
+    result = dispatch_rule(_rule("compare", _COMPARE_PARAMS),
+                           _ctx_disabled({"2": 5, "6.d": 2}, {"2"}))
+    assert result.status == PASS
+    assert "disabled" in result.details.lower()
+
+
+def test_legacy_type_with_a_fully_disabled_breakdown_passes():
+    params = {"parent": "2", "children": ["6.d", "6.e"]}
+    assert _run("eq", params, {"2": 5}).status == FAIL
+    disabled_ctx = _ctx_disabled({"2": 5}, {"6.d", "6.e"})
+    assert dispatch_rule(_rule("eq", params), disabled_ctx).status == PASS

@@ -83,6 +83,26 @@ def _vs(ctx: ValidationContext, codes: List[str]) -> float:
     return total
 
 
+def _enabled_codes(codes, ctx: ValidationContext) -> List[str]:
+    """Codes that still take part in evaluation.
+
+    A disabled indicator is a deliberate decision that it no longer takes part
+    in validation, so it is dropped from the expression. An unreported (null)
+    indicator is missing data and is kept — it counts as zero in comparisons.
+    """
+    named = [c for c in (codes or []) if c]
+    if not ctx.disabled_codes:
+        return named
+    return [c for c in named if c not in ctx.disabled_codes]
+
+
+def _all_named_codes_disabled(codes, ctx: ValidationContext) -> bool:
+    """True when a side/rule names at least one code and every one is disabled."""
+    named = [c for c in (codes or []) if c]
+    return bool(named) and bool(ctx.disabled_codes) and all(
+        c in ctx.disabled_codes for c in named)
+
+
 
 
 # ── one comparison policy for every comparison type ─────────────────
@@ -120,11 +140,14 @@ def _operand_value(spec: dict, ctx: ValidationContext):
 
     An unreported indicator is read as zero (``has_data`` is False so callers
     can still tell it was blank), which is what makes a reported total and a
-    blank breakdown fail against each other instead of both passing. ``None``
-    is returned only when the side names no indicator at all — a malformed
-    rule, not missing data.
+    blank breakdown fail against each other instead of both passing. A
+    *disabled* indicator is not missing data: it is excluded from the side
+    entirely, so a side whose indicators are all disabled is not evaluable and
+    the comparison PASSes. ``None`` is returned only when the side names no
+    indicator at all (a malformed rule) or every indicator it names is
+    disabled.
     """
-    codes = [c for c in (spec.get("codes") or []) if c]
+    codes = _enabled_codes(spec.get("codes"), ctx)
     if not codes:
         return None, False
     agg = str(spec.get("agg") or ("single" if len(codes) == 1 else "sum")).lower()
@@ -289,6 +312,8 @@ def _le(child: str, parent: str, code: str, desc: str, sev: Severity, rtype: Rul
 
 
 def _month_over(month_code: str, prev_data: Optional[Dict[str, float]], factor: float, code: str, desc: str, sev: Severity, ctx: ValidationContext) -> RuleResult:
+    if month_code in ctx.disabled_codes:
+        return RuleResult(code, desc, RuleStatus.PASS, sev, RuleType.DATA_QUALITY, f"Indicator {month_code} is disabled")
     cur = _v(ctx, month_code)
     if cur is None:
         return RuleResult(code, desc, RuleStatus.PASS, sev, RuleType.DATA_QUALITY, "No current data")
@@ -309,6 +334,8 @@ def _month_over(month_code: str, prev_data: Optional[Dict[str, float]], factor: 
 
 
 def _month_under(month_code: str, prev_data: Optional[Dict[str, float]], factor: float, code: str, desc: str, sev: Severity, ctx: ValidationContext) -> RuleResult:
+    if month_code in ctx.disabled_codes:
+        return RuleResult(code, desc, RuleStatus.PASS, sev, RuleType.DATA_QUALITY, f"Indicator {month_code} is disabled")
     cur = _v(ctx, month_code)
     if cur is None:
         return RuleResult(code, desc, RuleStatus.PASS, sev, RuleType.DATA_QUALITY, "No current data")
@@ -433,7 +460,7 @@ def _trend(normalized: dict, code: str, desc: str, sev: Severity,
 
 
 def _neg_check(codes: List[str], code: str, desc: str, sev: Severity, ctx: ValidationContext) -> RuleResult:
-    for c in codes:
+    for c in _enabled_codes(codes, ctx):
         val = _v(ctx, c)
         if val is not None and val < 0:
             return RuleResult(code, desc, RuleStatus.FAIL, sev, RuleType.DATA_QUALITY, f"{c}={val} is negative")
@@ -441,7 +468,7 @@ def _neg_check(codes: List[str], code: str, desc: str, sev: Severity, ctx: Valid
 
 
 def _decimal_check(codes: List[str], code: str, desc: str, ctx: ValidationContext) -> RuleResult:
-    for c in codes:
+    for c in _enabled_codes(codes, ctx):
         val = _v(ctx, c)
         if val is not None and val != int(val):
             return RuleResult(code, desc, RuleStatus.FAIL, Severity.LOW, RuleType.DATA_QUALITY, f"{c}={val} is decimal (counts should be integers)")
@@ -449,6 +476,8 @@ def _decimal_check(codes: List[str], code: str, desc: str, ctx: ValidationContex
 
 
 def _missing(indicator_code: str, code: str, desc: str, sev: Severity, ctx: ValidationContext) -> RuleResult:
+    if indicator_code in ctx.disabled_codes:
+        return RuleResult(code, desc, RuleStatus.PASS, sev, RuleType.DATA_QUALITY, f"Indicator {indicator_code} is disabled")
     val = _v(ctx, indicator_code)
     if val is None:
         return RuleResult(code, desc, RuleStatus.FAIL, sev, RuleType.DATA_QUALITY, f"Missing value for indicator {indicator_code}")
@@ -597,14 +626,19 @@ def formula_referenced_codes(expr: str) -> list:
         return [c for c in re.findall(r'\{([^}]+)\}', str(expr)) if c.strip()]
 
 
-def _eval_formula(expr_str: str, values: Dict[str, float]) -> Optional[float]:
+def _eval_formula(expr_str: str, values: Dict[str, float],
+                  disabled_codes: Optional[set] = None) -> Optional[float]:
     """Evaluate a math expression with {indicator} codes, constants, and operators +,-,*,/().
 
     Codes referenced as {code} resolve from the values dict; an unreported
     indicator counts as zero, so a blank cell never hides a formula violation.
-    Returns None only when the expression cannot be evaluated at all (parse
-    error, unbalanced parentheses, division by zero).
+    A disabled indicator is not read as zero — the expression cannot be
+    evaluated at all, so the rule PASSes instead of flagging a deliberate
+    exclusion as a violation. Returns None when the expression cannot be
+    evaluated (disabled indicator, parse error, unbalanced parentheses,
+    division by zero).
     """
+    disabled_codes = disabled_codes or set()
     try:
         tokens = _parse_formula_tokens(expr_str)
     except Exception:
@@ -650,6 +684,8 @@ def _eval_formula(expr_str: str, values: Dict[str, float]) -> Optional[float]:
             return tok[1]
         if tok[0] == 'code':
             consume()
+            if tok[1] in disabled_codes:
+                raise ValueError(f"Indicator {tok[1]} is disabled")
             value = values.get(tok[1])
             return 0.0 if value is None else value
         if tok[1] in ('(', '['):
@@ -699,11 +735,18 @@ def _formula(formula_str: str, target_code: str, code: str, desc: str, sev: Seve
         op = "="
     compare = _COMPARE_OPS[op]
     shown = "==" if op == "=" else op
-    lhs_val = _eval_formula(formula_str, ctx.values)
+    lhs_val = _eval_formula(formula_str, ctx.values, ctx.disabled_codes)
     rhs_expr = (rhs or "").strip()
+    referenced = formula_referenced_codes(formula_str) + formula_referenced_codes(rhs_expr)
+    if any(c in ctx.disabled_codes for c in referenced):
+        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
+                          "Referenced indicator(s) are disabled — the formula is not evaluated")
+    if target_code and target_code in ctx.disabled_codes:
+        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
+                          f"Target indicator {target_code} is disabled")
 
     if rhs_expr:
-        rhs_val = _eval_formula(rhs_expr, ctx.values)
+        rhs_val = _eval_formula(rhs_expr, ctx.values, ctx.disabled_codes)
         if lhs_val is None or rhs_val is None:
             return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, "Expression could not be evaluated (division by zero or invalid formula)")
         if lhs_val == 0 and rhs_val == 0:
@@ -842,8 +885,12 @@ def _compare(normalized: dict, code: str, desc: str, sev: Severity, rtype: RuleT
     op = normalized["op"]
     out = _run_comparison(normalized["left"], normalized["right"], op, ctx, factor)
     if out.state == "skipped":
-        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
-                          "Comparison could not be evaluated (missing data)",
+        disabled_side = (_all_named_codes_disabled(normalized["left"].get("codes"), ctx)
+                         or _all_named_codes_disabled(normalized["right"].get("codes"), ctx))
+        detail = ("Comparison skipped: the referenced indicator(s) are disabled"
+                  if disabled_side else
+                  "Comparison could not be evaluated (the rule names no indicator)")
+        return RuleResult(code, desc, RuleStatus.PASS, sev, rtype, detail,
                           resolve_codes=False)
     if out.state == "zero":
         return RuleResult(code, desc, RuleStatus.PASS, sev, rtype,
@@ -872,7 +919,7 @@ def _all_zero_check(ctx: ValidationContext, code: str, desc: str,
     a rule defined as codes ["2","3","4","5","6"] silently tested eleven
     indicators and could contradict its own definition.
     """
-    key_codes = list(codes) if codes else ALL_ZERO_DEFAULT_CODES
+    key_codes = _enabled_codes(codes, ctx) if codes else _enabled_codes(ALL_ZERO_DEFAULT_CODES, ctx)
     all_zero = True
     has_data = False
     for c in key_codes:
