@@ -66,6 +66,17 @@ function _columns(key) {
             { k: 'overall_score', label: 'Overall score', type: 'num' },
         ]);
     }
+    // Completeness screen: keep only the core columns and add the hospital's
+    // average completeness across all months.
+    if (key === 'completeness') {
+        return base.concat([
+            { k: 'avg', label: 'Avg (all months)', type: 'num',
+              get: function(r) {
+                const m = (_stateFor(key).hospitalAvg || {});
+                return m[r.hospital] == null ? null : m[r.hospital];
+              } },
+        ]);
+    }
     return base.concat([
         { k: 'gap', label: 'Vs target', type: 'gap' },
         { k: 'level', label: 'Status', type: 'level' },
@@ -232,6 +243,19 @@ function _paint(root, key) {
     const st = _stateFor(key);
     const data = st.data;
     if (!data) return;
+    // Per-hospital average completeness across all loaded months.
+    const avgMap = {};
+    const avgCounts = {};
+    (data.rows || []).forEach(function(r) {
+        if (r.value == null || !r.hospital) return;
+        if (!avgMap[r.hospital]) { avgMap[r.hospital] = 0; avgCounts[r.hospital] = 0; }
+        avgMap[r.hospital] += Number(r.value);
+        avgCounts[r.hospital] += 1;
+    });
+    Object.keys(avgMap).forEach(function(h) {
+        avgMap[h] = avgCounts[h] ? Math.round((avgMap[h] / avgCounts[h]) * 10) / 10 : null;
+    });
+    st.hospitalAvg = avgMap;
     const cols = _columns(key);
     const series = _seriesByHospital(data);
     const withDelta = (data.rows || []).map(function(r) {
@@ -301,7 +325,7 @@ function _shell(root, key, data) {
     const weight = data.weight == null ? null : Math.round(data.weight * 1000) / 10;
     const notes = [];
     if (weight != null) notes.push(__('Weight in the Quality Score') + ': ' + weight + '%');
-    if (data.target != null) notes.push(__('Target') + ': ' + data.target + '%');
+    if (key !== 'completeness' && data.target != null) notes.push(__('Target') + ': ' + data.target + '%');
     if (data.excluded_failed) {
         notes.push(data.excluded_failed + ' ' + __('failed analysis row(s) excluded'));
     }
