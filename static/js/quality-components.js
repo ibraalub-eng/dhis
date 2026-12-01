@@ -66,9 +66,9 @@ function _columns(key) {
             { k: 'overall_score', label: 'Overall score', type: 'num' },
         ]);
     }
-    // Completeness screen: keep only the core columns and add the hospital's
-    // average completeness across all months.
-    if (key === 'completeness') {
+    // Completeness and Consistency screens: keep only the core columns and add
+    // the hospital's average value across all months.
+    if (key === 'completeness' || key === 'consistency') {
         return base.concat([
             { k: 'avg', label: 'Avg (all months)', type: 'num',
               get: function(r) {
@@ -325,7 +325,7 @@ function _shell(root, key, data) {
     const weight = data.weight == null ? null : Math.round(data.weight * 1000) / 10;
     const notes = [];
     if (weight != null) notes.push(__('Weight in the Quality Score') + ': ' + weight + '%');
-    if (key !== 'completeness' && data.target != null) notes.push(__('Target') + ': ' + data.target + '%');
+    if (key !== 'completeness' && key !== 'consistency' && data.target != null) notes.push(__('Target') + ': ' + data.target + '%');
     if (data.excluded_failed) {
         notes.push(data.excluded_failed + ' ' + __('failed analysis row(s) excluded'));
     }
